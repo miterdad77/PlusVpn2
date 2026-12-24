@@ -202,6 +202,15 @@ jobs:
       - name: Build debug bundle
         run: flutter build ${{ matrix.platform }} --debug
 
+      - name: Upload Windows debug build
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlusVpn2-windows-debug
+          path: build/windows/x64/runner/Debug/
+          if-no-files-found: error
+          retention-days: 7
+
   android:
     name: Android unit tests
     if: *checks
@@ -261,6 +270,19 @@ jobs:
           ./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest :core:testDebugUnitTest :observer:testDebugUnitTest \
             -Ptarget-platform=android-arm64 \
             -x :app:compileFlutterBuildDebug -x :app:copyFlutterAssetsDebug
+
+      - name: Build Android debug APK
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlusVpn2-android-arm64-debug
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+          retention-days: 7
 
   rust:
     name: Rust
