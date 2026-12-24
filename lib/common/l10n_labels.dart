@@ -146,6 +146,7 @@ extension LocaleL10n on Locale {
       'ko' => appLocalizations.ko,
       'ru' => appLocalizations.ru,
       'zh' => appLocalizations.zhCN,
+      'fa' => 'فارسی',
       final code => code,
     };
   }
