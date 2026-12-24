@@ -31,11 +31,11 @@ void main() {
       if (source.trim().isNotEmpty && source == translated) {
         englishLeaks.add(key);
       }
-      final sourcePlaceholders = RegExp(r'\\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\\}')
+      final sourcePlaceholders = RegExp(r'\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\}')
           .allMatches(source)
           .map((match) => match.group(0))
           .toSet();
-      final translatedPlaceholders = RegExp(r'\\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\\}')
+      final translatedPlaceholders = RegExp(r'\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\}')
           .allMatches(translated)
           .map((match) => match.group(0))
           .toSet();
