@@ -12,8 +12,10 @@ void main() {
     return;
   }
 
-  final template = jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
-  final persian = jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
+  final template =
+      jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
+  final persian =
+      jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
   final missing = <String>[];
   final englishLeaks = <String>[];
   final placeholderIssues = <String>[];
@@ -31,14 +33,12 @@ void main() {
       if (source.trim().isNotEmpty && source == translated) {
         englishLeaks.add(key);
       }
-      final sourcePlaceholders = RegExp(r'\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\}')
-          .allMatches(source)
-          .map((match) => match.group(0))
-          .toSet();
-      final translatedPlaceholders = RegExp(r'\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\}')
-          .allMatches(translated)
-          .map((match) => match.group(0))
-          .toSet();
+      final sourcePlaceholders = RegExp(
+        r'\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\}',
+      ).allMatches(source).map((match) => match.group(0)).toSet();
+      final translatedPlaceholders = RegExp(
+        r'\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\}',
+      ).allMatches(translated).map((match) => match.group(0)).toSet();
       if (!sourcePlaceholders.containsAll(translatedPlaceholders) ||
           !translatedPlaceholders.containsAll(sourcePlaceholders)) {
         placeholderIssues.add(key);
@@ -64,8 +64,10 @@ void main() {
   report('Placeholder/type mismatches', placeholderIssues);
   report('Keys absent from English template', extra);
 
-  if (missing.isNotEmpty || englishLeaks.isNotEmpty ||
-      placeholderIssues.isNotEmpty || extra.isNotEmpty) {
+  if (missing.isNotEmpty ||
+      englishLeaks.isNotEmpty ||
+      placeholderIssues.isNotEmpty ||
+      extra.isNotEmpty) {
     stderr.writeln('Persian localization is not ready for release.');
     exitCode = 1;
   } else {
