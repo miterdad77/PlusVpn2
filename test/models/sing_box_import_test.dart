@@ -214,6 +214,27 @@ void main() {
       }
     });
 
+    test('requires enabled TLS for Hysteria2 and TUIC', () {
+      for (final outbound in [
+        {'type': 'hysteria2', 'tag': 'hy2', 'server': 'x', 'server_port': 443,
+         'password': 'secret'},
+        {'type': 'hysteria2', 'tag': 'hy2', 'server': 'x', 'server_port': 443,
+         'password': 'secret', 'tls': {'enabled': false}},
+        {'type': 'tuic', 'tag': 'tuic', 'server': 'x', 'server_port': 443,
+         'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'password': 'secret'},
+        {'type': 'tuic', 'tag': 'tuic', 'server': 'x', 'server_port': 443,
+         'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'password': 'secret',
+         'tls': {'enabled': false}},
+      ]) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [outbound],
+          }))),
+          throwsFormatException,
+        );
+      }
+    });
+
     test('rejects Reality enabled without TLS or public key', () {
       for (final tls in [
         {'enabled': false, 'reality': {'enabled': true, 'public_key': 'key'}},
