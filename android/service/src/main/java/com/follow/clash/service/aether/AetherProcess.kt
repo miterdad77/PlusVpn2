@@ -2,6 +2,8 @@ package com.follow.clash.service.aether
 
 import java.io.File
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -78,6 +80,50 @@ class AetherProcess(
         process = null
         outputThread?.join(500)
         outputThread = null
+    }
+
+    /**
+     * Waits for the local proxy listener to accept TCP connections.
+     *
+     * This proves listener readiness only; it does not prove that the proxy can carry traffic
+     * through the Android VPN or reach the Internet.
+     */
+    fun awaitListenerReady(
+        host: String = "127.0.0.1",
+        port: Int = 1819,
+        timeoutMillis: Long = 10_000,
+        probeTimeoutMillis: Int = 200,
+        pollIntervalMillis: Long = 50,
+    ): Boolean {
+        require(port in 1..65_535) { "port must be between 1 and 65535" }
+        require(timeoutMillis >= 0) { "timeoutMillis must be non-negative" }
+        require(probeTimeoutMillis > 0) { "probeTimeoutMillis must be positive" }
+        require(pollIntervalMillis > 0) { "pollIntervalMillis must be positive" }
+
+        val child = synchronized(lock) { process } ?: return false
+        val address = InetSocketAddress(host, port)
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+
+        while (child.isAlive && System.nanoTime() < deadline) {
+            val remainingMillis = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+                .coerceAtLeast(1)
+            val connectTimeout = minOf(probeTimeoutMillis.toLong(), remainingMillis).toInt()
+            try {
+                Socket().use { socket ->
+                    socket.connect(address, connectTimeout)
+                }
+                return child.isAlive
+            } catch (_: IOException) {
+                val sleepMillis = minOf(pollIntervalMillis, remainingMillis)
+                try {
+                    Thread.sleep(sleepMillis)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return false
+                }
+            }
+        }
+        return false
     }
 
     /** Stops the child gracefully first, then forcefully if it ignores the shutdown signal. */
