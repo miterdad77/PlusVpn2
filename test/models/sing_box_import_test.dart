@@ -148,5 +148,25 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('rejects malformed nested TLS and transport field types', () {
+      final invalidTls = utf8.encode(jsonEncode({
+        'outbounds': [
+          {'type': 'vless', 'tag': 'node', 'server': 'x', 'server_port': 443,
+           'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+           'tls': {'enabled': true, 'server_name': 123}},
+        ],
+      }));
+      expect(() => convertSingBoxOutbounds(invalidTls), throwsFormatException);
+
+      final invalidHeaders = utf8.encode(jsonEncode({
+        'outbounds': [
+          {'type': 'vmess', 'tag': 'node', 'server': 'x', 'server_port': 443,
+           'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+           'transport': {'type': 'ws', 'headers': 'not-a-map'}},
+        ],
+      }));
+      expect(() => convertSingBoxOutbounds(invalidHeaders), throwsFormatException);
+    });
   });
 }
