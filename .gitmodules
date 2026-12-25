@@ -9,5 +9,5 @@
 
 [submodule "aether"]
 	path = aether
-	url = https://github.com/patterniha/Aether.git
+	url = https://github.com/CluvexStudio/Aether.git
 	branch = main
