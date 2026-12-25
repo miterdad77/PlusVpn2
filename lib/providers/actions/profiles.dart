@@ -1,5 +1,7 @@
 part of '../action.dart';
 
+import '../../models/sing_box_import.dart';
+
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
@@ -231,7 +233,7 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> addProfileFormFile() async {
     final platformFile = await globalState.safeRun(picker.pickerFile);
     if (platformFile == null) return;
-    final bytes = await platformFile.readBytes();
+    final bytes = convertSingBoxOutbounds(await platformFile.readBytes());
     globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
     ref.read(currentPageLabelProvider.notifier).toProfiles();
     final profile = await globalState.loadingRun(
