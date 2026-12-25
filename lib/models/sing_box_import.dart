@@ -51,14 +51,18 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
   }
   final outbounds = decoded['outbounds'] as List;
   final proxies = <Map<String, Object?>>[];
+  final tags = <String>{};
   for (final (index, item) in outbounds.indexed) {
     if (item is! Map || item['type'] is! String) {
       throw FormatException('Invalid sing-box outbound at index $index');
     }
     final type = item['type'] as String;
     final tag = item['tag'];
-    if (tag != null && tag is! String) {
+    if (tag != null && (tag is! String || tag.trim().isEmpty)) {
       throw FormatException('Invalid sing-box outbound tag at index $index');
+    }
+    if (tag is String && !tags.add(tag)) {
+      throw FormatException('Duplicate sing-box outbound tag: $tag');
     }
     final server = item['server'];
     final serverPort = item['server_port'];
