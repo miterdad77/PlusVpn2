@@ -97,5 +97,19 @@ void main() {
           (error) => error.message, 'message', contains('httpupgrade')),
       );
     });
+
+    test('preserves Hysteria2 auth and salamander obfuscation separately', () {
+      final result = convertSingBoxOutbounds(utf8.encode(jsonEncode({
+        'outbounds': [
+          {'type': 'hysteria2', 'tag': 'hy2', 'server': 'h.example',
+           'server_port': 443, 'password': 'auth-secret',
+           'obfs': {'type': 'salamander', 'password': 'obfs-secret'}},
+        ],
+      })));
+      final proxies = (loadYaml(utf8.decode(result)) as Map)['proxies'] as List;
+      expect(proxies.single['password'], 'auth-secret');
+      expect(proxies.single['obfs']['password'], 'obfs-secret');
+      expect(proxies.single['obfs']['type'], 'salamander');
+    });
   });
 }
