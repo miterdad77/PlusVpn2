@@ -184,6 +184,12 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       throw FormatException('Incomplete sing-box outbound: $type');
     }
     final tls = item['tls'];
+    if (const {'hysteria2', 'tuic'}.contains(type) &&
+        (tls is! Map || tls['enabled'] != true)) {
+      throw FormatException(
+        'sing-box $type requires TLS to be enabled for Clash import',
+      );
+    }
     if (tls != null && tls is! Map) {
       throw FormatException('Invalid sing-box TLS settings for $type');
     }
