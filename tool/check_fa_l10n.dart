@@ -12,8 +12,10 @@ void main() {
     return;
   }
 
-  final template = jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
-  final persian = jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
+  final template =
+      jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
+  final persian =
+      jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
   final missing = <String>[];
   final englishLeaks = <String>[];
   // Technical names and format-only labels intentionally stay unchanged.
@@ -57,12 +59,14 @@ void main() {
           !unchangedTechnicalLabels.contains(key)) {
         missingPersianScript.add(key);
       }
-      final sourcePlaceholders = RegExp(
-        r'\{([a-zA-Z][a-zA-Z0-9_]*)',
-      ).allMatches(source).map((match) => match.group(1)).toSet();
-      final translatedPlaceholders = RegExp(
-        r'\{([a-zA-Z][a-zA-Z0-9_]*)',
-      ).allMatches(translated).map((match) => match.group(1)).toSet();
+      final sourcePlaceholders = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)')
+          .allMatches(source)
+          .map((match) => match.group(1))
+          .toSet();
+      final translatedPlaceholders = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)')
+          .allMatches(translated)
+          .map((match) => match.group(1))
+          .toSet();
       if (!sourcePlaceholders.containsAll(translatedPlaceholders) ||
           !translatedPlaceholders.containsAll(sourcePlaceholders)) {
         placeholderIssues.add(key);
@@ -89,8 +93,12 @@ void main() {
       .where((key) => !key.startsWith('@') && !template.containsKey(key))
       .toList();
   final extraMetadata = persian.keys
-      .where((key) =>
-          key.startsWith('@') && key != '@@locale' && !template.containsKey(key))
+      .where(
+        (key) =>
+            key.startsWith('@') &&
+            key != '@@locale' &&
+            !template.containsKey(key),
+      )
       .toList();
 
   void report(String title, List<String> values) {

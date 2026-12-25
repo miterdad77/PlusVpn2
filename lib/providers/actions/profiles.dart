@@ -1,6 +1,5 @@
 part of '../action.dart';
 
-
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   CoreController get _core => ref.read(coreHandlerProvider);

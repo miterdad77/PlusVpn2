@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-
 Map<String, Object?> _convertHysteria2Obfs(Map obfs) {
   final unsupportedKeys = obfs.keys
       .where((key) => !const {'type', 'password'}.contains(key))
@@ -66,16 +65,40 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     }
     final server = item['server'];
     final serverPort = item['server_port'];
-    if (const {'direct', 'block', 'dns', 'selector', 'urltest'}.contains(type)) {
+    if (const {
+      'direct',
+      'block',
+      'dns',
+      'selector',
+      'urltest',
+    }.contains(type)) {
       // These types have their own handling below and need no server endpoint.
-    } else if (server is! String || server.trim().isEmpty ||
-        serverPort is! int || serverPort < 1 || serverPort > 65535) {
-      throw FormatException('Invalid sing-box server/server_port for $type at index $index');
+    } else if (server is! String ||
+        server.trim().isEmpty ||
+        serverPort is! int ||
+        serverPort < 1 ||
+        serverPort > 65535) {
+      throw FormatException(
+        'Invalid sing-box server/server_port for $type at index $index',
+      );
     }
     const supportedOutboundKeys = {
-      'type', 'tag', 'server', 'server_port', 'method', 'password', 'uuid',
-      'alter_id', 'security', 'flow', 'tls', 'transport', 'obfs', 'up_mbps',
-      'down_mbps', 'congestion_control',
+      'type',
+      'tag',
+      'server',
+      'server_port',
+      'method',
+      'password',
+      'uuid',
+      'alter_id',
+      'security',
+      'flow',
+      'tls',
+      'transport',
+      'obfs',
+      'up_mbps',
+      'down_mbps',
+      'congestion_control',
     };
     final unsupportedOutboundKeys = item.keys
         .where((key) => !supportedOutboundKeys.contains(key))
@@ -88,16 +111,83 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       );
     }
     final protocolKeys = switch (type) {
-      'shadowsocks' => {'type', 'tag', 'server', 'server_port', 'method', 'password'},
-      'vmess' => {'type', 'tag', 'server', 'server_port', 'uuid', 'alter_id', 'security', 'tls', 'transport'},
-      'vless' => {'type', 'tag', 'server', 'server_port', 'uuid', 'flow', 'tls', 'transport'},
-      'trojan' => {'type', 'tag', 'server', 'server_port', 'password', 'tls', 'transport'},
-      'hysteria2' => {'type', 'tag', 'server', 'server_port', 'password', 'tls', 'obfs', 'up_mbps', 'down_mbps'},
-      'tuic' => {'type', 'tag', 'server', 'server_port', 'uuid', 'password', 'tls', 'congestion_control'},
-      'direct' || 'block' || 'dns' || 'selector' || 'urltest' =>
-        {'type', 'tag', 'server', 'server_port', 'method', 'password', 'uuid',
-         'alter_id', 'security', 'flow', 'tls', 'transport', 'obfs', 'up_mbps',
-         'down_mbps', 'congestion_control'},
+      'shadowsocks' => {
+        'type',
+        'tag',
+        'server',
+        'server_port',
+        'method',
+        'password',
+      },
+      'vmess' => {
+        'type',
+        'tag',
+        'server',
+        'server_port',
+        'uuid',
+        'alter_id',
+        'security',
+        'tls',
+        'transport',
+      },
+      'vless' => {
+        'type',
+        'tag',
+        'server',
+        'server_port',
+        'uuid',
+        'flow',
+        'tls',
+        'transport',
+      },
+      'trojan' => {
+        'type',
+        'tag',
+        'server',
+        'server_port',
+        'password',
+        'tls',
+        'transport',
+      },
+      'hysteria2' => {
+        'type',
+        'tag',
+        'server',
+        'server_port',
+        'password',
+        'tls',
+        'obfs',
+        'up_mbps',
+        'down_mbps',
+      },
+      'tuic' => {
+        'type',
+        'tag',
+        'server',
+        'server_port',
+        'uuid',
+        'password',
+        'tls',
+        'congestion_control',
+      },
+      'direct' || 'block' || 'dns' || 'selector' || 'urltest' => {
+        'type',
+        'tag',
+        'server',
+        'server_port',
+        'method',
+        'password',
+        'uuid',
+        'alter_id',
+        'security',
+        'flow',
+        'tls',
+        'transport',
+        'obfs',
+        'up_mbps',
+        'down_mbps',
+        'congestion_control',
+      },
       _ => <String>{'type', 'tag', 'server', 'server_port'},
     };
     final incompatibleKeys = item.keys
@@ -143,21 +233,25 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       }
     }
     if (type == 'hysteria2' && item['obfs'] != null && item['obfs'] is! Map) {
-      throw const FormatException('Invalid sing-box Hysteria2 obfuscation settings');
+      throw const FormatException(
+        'Invalid sing-box Hysteria2 obfuscation settings',
+      );
     }
     if (type == 'vmess') {
       if (item['alter_id'] != null && item['alter_id'] is! int) {
         throw const FormatException('Invalid sing-box VMess alter_id');
       }
       if (item['security'] != null &&
-          (item['security'] is! String || (item['security'] as String).isEmpty)) {
+          (item['security'] is! String ||
+              (item['security'] as String).isEmpty)) {
         throw const FormatException('Invalid sing-box VMess security');
       }
     }
     if (type == 'vless' && item['flow'] != null && item['flow'] is! String) {
       throw const FormatException('Invalid sing-box VLESS flow');
     }
-    if (type == 'tuic' && item['congestion_control'] != null &&
+    if (type == 'tuic' &&
+        item['congestion_control'] != null &&
         item['congestion_control'] is! String) {
       throw const FormatException('Invalid sing-box TUIC congestion_control');
     }
@@ -169,7 +263,8 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         }
       }
     }
-    final proxyName = item['tag']?.toString() ?? '${type}_${proxies.length + 1}';
+    final proxyName =
+        item['tag']?.toString() ?? '${type}_${proxies.length + 1}';
     if (proxies.any((proxy) => proxy['name'] == proxyName)) {
       throw FormatException('Duplicate generated Clash proxy name: $proxyName');
     }
@@ -204,7 +299,8 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         node.addAll({
           'type': 'hysteria2',
           'password': item['password'],
-          if (item['obfs'] is Map) ..._convertHysteria2Obfs(item['obfs'] as Map),
+          if (item['obfs'] is Map)
+            ..._convertHysteria2Obfs(item['obfs'] as Map),
           if (item['up_mbps'] != null) 'up': '${item['up_mbps']} Mbps',
           if (item['down_mbps'] != null) 'down': '${item['down_mbps']} Mbps',
         });
@@ -245,43 +341,67 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         throw FormatException('Invalid sing-box TLS insecure flag for $type');
       }
       final unsupportedTlsKeys = tls.keys
-          .where((key) => !const {'enabled', 'server_name', 'insecure', 'reality'}.contains(key))
+          .where(
+            (key) => !const {
+              'enabled',
+              'server_name',
+              'insecure',
+              'reality',
+            }.contains(key),
+          )
           .map((key) => key.toString())
           .toList();
       if (unsupportedTlsKeys.isNotEmpty) {
-        throw FormatException('Unsupported sing-box TLS settings: ${unsupportedTlsKeys.join(', ')}');
+        throw FormatException(
+          'Unsupported sing-box TLS settings: ${unsupportedTlsKeys.join(', ')}',
+        );
       }
       final reality = tls['reality'];
       if (reality != null && type != 'vless') {
-        throw FormatException('sing-box Reality TLS is only mapped for VLESS, not $type');
+        throw FormatException(
+          'sing-box Reality TLS is only mapped for VLESS, not $type',
+        );
       }
       if (reality != null && reality is! Map) {
         throw FormatException('Invalid sing-box Reality settings for $type');
       }
       if (reality is Map) {
         if (reality['enabled'] == true && tls['enabled'] != true) {
-          throw const FormatException('sing-box Reality requires TLS to be enabled');
+          throw const FormatException(
+            'sing-box Reality requires TLS to be enabled',
+          );
         }
         if (reality['enabled'] == true &&
             (reality['public_key'] is! String ||
                 (reality['public_key'] as String).isEmpty)) {
-          throw const FormatException('Incomplete sing-box Reality TLS: public_key');
+          throw const FormatException(
+            'Incomplete sing-box Reality TLS: public_key',
+          );
         }
         if (reality['enabled'] != null && reality['enabled'] is! bool) {
-          throw FormatException('Invalid sing-box Reality enabled flag for $type');
+          throw FormatException(
+            'Invalid sing-box Reality enabled flag for $type',
+          );
         }
         if (reality['public_key'] != null && reality['public_key'] is! String) {
-          throw FormatException('Invalid sing-box Reality public_key for $type');
+          throw FormatException(
+            'Invalid sing-box Reality public_key for $type',
+          );
         }
         if (reality['short_id'] != null && reality['short_id'] is! String) {
           throw FormatException('Invalid sing-box Reality short_id for $type');
         }
         final unsupportedRealityKeys = reality.keys
-            .where((key) => !const {'enabled', 'public_key', 'short_id'}.contains(key))
+            .where(
+              (key) =>
+                  !const {'enabled', 'public_key', 'short_id'}.contains(key),
+            )
             .map((key) => key.toString())
             .toList();
         if (unsupportedRealityKeys.isNotEmpty) {
-          throw FormatException('Unsupported sing-box Reality settings: ${unsupportedRealityKeys.join(', ')}');
+          throw FormatException(
+            'Unsupported sing-box Reality settings: ${unsupportedRealityKeys.join(', ')}',
+          );
         }
       }
     }
@@ -292,7 +412,9 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       final reality = tls['reality'];
       if (reality is Map && reality['enabled'] == true) {
         if (reality['public_key'] == null) {
-          throw const FormatException('Incomplete sing-box Reality TLS: public_key');
+          throw const FormatException(
+            'Incomplete sing-box Reality TLS: public_key',
+          );
         }
         node['reality-opts'] = {
           'public-key': reality['public_key'],
@@ -321,9 +443,12 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
           (transport['headers'] as Map).entries.any(
             (entry) => entry.key is! String || entry.value is! String,
           )) {
-        throw FormatException('Invalid sing-box WebSocket header values for $type');
+        throw FormatException(
+          'Invalid sing-box WebSocket header values for $type',
+        );
       }
-      if (transport['service_name'] != null && transport['service_name'] is! String) {
+      if (transport['service_name'] != null &&
+          transport['service_name'] is! String) {
         throw FormatException('Invalid sing-box gRPC service_name for $type');
       }
       if (transport['host'] != null && transport['host'] is! List) {
@@ -331,7 +456,9 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       }
       if (transport['host'] is List &&
           (transport['host'] as List).any((host) => host is! String)) {
-        throw FormatException('Invalid sing-box HTTP transport host entries for $type');
+        throw FormatException(
+          'Invalid sing-box HTTP transport host entries for $type',
+        );
       }
       final transportType = transport['type'];
       final supportedTransportKeys = switch (transportType) {
@@ -376,6 +503,7 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     }
     proxies.add(node);
   }
-  if (proxies.isEmpty) throw const FormatException('No supported sing-box outbounds found');
+  if (proxies.isEmpty)
+    throw const FormatException('No supported sing-box outbounds found');
   return Uint8List.fromList(utf8.encode(jsonEncode({'proxies': proxies})));
 }
