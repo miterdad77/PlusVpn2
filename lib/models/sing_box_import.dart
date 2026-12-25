@@ -269,10 +269,7 @@ void _applySingBoxTls(Map item, String type, Map<String, Object?> node) {
         throw FormatException('Invalid sing-box Reality short_id for $type');
       }
       final unsupportedRealityKeys = reality.keys
-          .where(
-            (key) =>
-                !const {'enabled', 'public_key', 'short_id'}.contains(key),
-          )
+          .where((key) => !const {'enabled', 'public_key', 'short_id'}.contains(key))
           .map((key) => key.toString())
           .toList();
       if (unsupportedRealityKeys.isNotEmpty) {
