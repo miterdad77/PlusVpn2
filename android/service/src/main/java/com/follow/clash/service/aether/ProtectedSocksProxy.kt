@@ -11,6 +11,7 @@ import java.net.Socket
 import java.net.SocketException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -30,6 +31,7 @@ internal class ProtectedSocksProxy(
     private val running = AtomicBoolean(false)
     private val username = randomCredential()
     private val password = randomCredential()
+    private val activeSockets = ConcurrentHashMap.newKeySet<Socket>()
     private val workers: ExecutorService = Executors.newCachedThreadPool { task ->
         Thread(task, "aether-protected-socks-worker").apply { isDaemon = true }
     }
@@ -67,11 +69,14 @@ internal class ProtectedSocksProxy(
         while (running.get()) {
             try {
                 val client = listener.accept()
+                activeSockets.add(client)
                 workers.execute {
                     try {
                         handle(client)
                     } catch (error: Throwable) {
                         if (running.get()) onFailure(error)
+                    } finally {
+                        activeSockets.remove(client)
                         runCatching { client.close() }
                     }
                 }
@@ -147,9 +152,14 @@ internal class ProtectedSocksProxy(
             }
 
             remote.use { upstream ->
-                socket.soTimeout = 0
-                writeReply(output, SUCCEEDED)
-                relay(socket, upstream)
+                activeSockets.add(upstream)
+                try {
+                    socket.soTimeout = 0
+                    writeReply(output, SUCCEEDED)
+                    relay(socket, upstream)
+                } finally {
+                    activeSockets.remove(upstream)
+                }
             }
         }
     }
@@ -234,6 +244,8 @@ internal class ProtectedSocksProxy(
         if (!running.getAndSet(false)) return
         runCatching { server?.close() }
         server = null
+        activeSockets.toList().forEach { socket -> runCatching { socket.close() } }
+        activeSockets.clear()
         workers.shutdownNow()
         try {
             acceptThread?.join(500)
