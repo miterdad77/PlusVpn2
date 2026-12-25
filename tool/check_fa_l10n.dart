@@ -12,10 +12,8 @@ void main() {
     return;
   }
 
-  final template =
-    jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
-  final persian =
-    jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
+  final template = jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
+  final persian = jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
   final missing = <String>[];
   final englishLeaks = <String>[];
   // Technical names and format-only labels intentionally stay unchanged.
