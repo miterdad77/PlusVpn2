@@ -88,4 +88,4 @@ The upstream submodule URL is now the canonical `https://github.com/CluvexStudio
 
 A deterministic *process-only* launch contract can therefore be formed from argv such as `--masque --balanced -4 --bind 127.0.0.1:1819 --config <private-dir>/aether.toml`. This is not an approved production launch yet: the child process's outbound sockets still need a proven route that bypasses the app's TUN. Do not mark the VPN connected or merge Aether into the existing routing path until that Android network-isolation design is implemented and tested.
 
-The upstream Cargo manifest depends on the sibling `../quiche/quiche` path. Recursive submodule initialization is required; a successful fetch of the Aether repository alone does not prove that the native build dependencies are present.
+The upstream Cargo manifest depends on `../quiche/quiche` and `../quiche/octets`. At the pinned upstream commit, both directories are present as ordinary tracked source directories inside the Aether repository (the upstream root has no `.gitmodules` file), so initializing the Aether submodule itself is sufficient; recursive initialization is harmless but is not required for this dependency.
