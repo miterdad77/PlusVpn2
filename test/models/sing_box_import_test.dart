@@ -111,5 +111,31 @@ void main() {
       expect(proxies.single['obfs']['password'], 'obfs-secret');
       expect(proxies.single['obfs']['type'], 'salamander');
     });
+
+    test('rejects selector and urltest groups that would be lost in flat import', () {
+      for (final type in ['selector', 'urltest']) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [
+              {'type': type, 'tag': 'auto', 'outbounds': ['node']},
+              {'type': 'vless', 'tag': 'node', 'server': 'x', 'server_port': 443,
+               'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},
+            ],
+          }))),
+          throwsA(isA<FormatException>().having(
+            (error) => error.message, 'message', contains(type))),
+        );
+      }
+    });
+
+    test('rejects malformed outbound entries', () {
+      expect(
+        () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+          'outbounds': [null],
+        }))),
+        throwsA(isA<FormatException>().having(
+          (error) => error.message, 'message', contains('index 0'))),
+      );
+    });
   });
 }
