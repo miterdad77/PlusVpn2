@@ -87,6 +87,29 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         '${unsupportedOutboundKeys.join(', ')}',
       );
     }
+    final protocolKeys = switch (type) {
+      'shadowsocks' => {'type', 'tag', 'server', 'server_port', 'method', 'password'},
+      'vmess' => {'type', 'tag', 'server', 'server_port', 'uuid', 'alter_id', 'security', 'tls', 'transport'},
+      'vless' => {'type', 'tag', 'server', 'server_port', 'uuid', 'flow', 'tls', 'transport'},
+      'trojan' => {'type', 'tag', 'server', 'server_port', 'password', 'tls', 'transport'},
+      'hysteria2' => {'type', 'tag', 'server', 'server_port', 'password', 'tls', 'obfs', 'up_mbps', 'down_mbps'},
+      'tuic' => {'type', 'tag', 'server', 'server_port', 'uuid', 'password', 'tls', 'congestion_control'},
+      'direct' || 'block' || 'dns' || 'selector' || 'urltest' =>
+        {'type', 'tag', 'server', 'server_port', 'method', 'password', 'uuid',
+         'alter_id', 'security', 'flow', 'tls', 'transport', 'obfs', 'up_mbps',
+         'down_mbps', 'congestion_control'},
+      _ => <String>{'type', 'tag', 'server', 'server_port'},
+    };
+    final incompatibleKeys = item.keys
+        .where((key) => !protocolKeys.contains(key))
+        .map((key) => key.toString())
+        .toList();
+    if (incompatibleKeys.isNotEmpty) {
+      throw FormatException(
+        'Settings incompatible with sing-box $type outbound: '
+        '${incompatibleKeys.join(', ')}',
+      );
+    }
     if (const {'selector', 'urltest'}.contains(type)) {
       throw FormatException(
         'sing-box outbound groups ($type) are not supported; '
@@ -146,8 +169,12 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         }
       }
     }
+    final proxyName = item['tag']?.toString() ?? '${type}_${proxies.length + 1}';
+    if (proxies.any((proxy) => proxy['name'] == proxyName)) {
+      throw FormatException('Duplicate generated Clash proxy name: $proxyName');
+    }
     final node = <String, Object?>{
-      'name': item['tag']?.toString() ?? '${type}_${proxies.length + 1}',
+      'name': proxyName,
       'server': item['server'],
       'port': item['server_port'],
     };
