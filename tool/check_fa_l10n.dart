@@ -24,8 +24,18 @@ void main() {
     'tailscale',
     'actionTun',
     'connectionRuleIndex',
+    'ipFlagVpn',
+    'ipFlagTor',
+    'ipAsn',
+    'failedItem',
+    'mitm',
+    'mitmScriptDns',
+    'http2',
+    'tailnetOfficial',
+    'ping',
   };
   final placeholderIssues = <String>[];
+  final metadataIssues = <String>[];
 
   for (final entry in template.entries) {
     final key = entry.key;
@@ -57,6 +67,13 @@ void main() {
     }
   }
 
+  for (final entry in template.entries.where((entry) => entry.key.startsWith('@') && entry.key != '@@locale')) {
+    if (!persian.containsKey(entry.key) ||
+        jsonEncode(persian[entry.key]) != jsonEncode(entry.value)) {
+      metadataIssues.add(entry.key);
+    }
+  }
+
   final extra = persian.keys
       .where((key) => !key.startsWith('@') && !template.containsKey(key))
       .toList();
@@ -71,11 +88,13 @@ void main() {
   report('Missing Persian entries', missing);
   report('Exact English text left untranslated', englishLeaks);
   report('Placeholder/type mismatches', placeholderIssues);
+  report('Missing or changed placeholder metadata', metadataIssues);
   report('Keys absent from English template', extra);
 
   if (missing.isNotEmpty ||
       englishLeaks.isNotEmpty ||
       placeholderIssues.isNotEmpty ||
+      metadataIssues.isNotEmpty ||
       extra.isNotEmpty) {
     stderr.writeln('Persian localization is not ready for release.');
     exitCode = 1;
