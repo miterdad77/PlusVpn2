@@ -191,7 +191,9 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       if (tls['enabled'] != null && tls['enabled'] is! bool) {
         throw FormatException('Invalid sing-box TLS enabled flag for $type');
       }
-      if (tls['server_name'] != null && tls['server_name'] is! String) {
+      if (tls['server_name'] != null &&
+          (tls['server_name'] is! String ||
+              (tls['server_name'] as String).isEmpty)) {
         throw FormatException('Invalid sing-box TLS server_name for $type');
       }
       if (tls['insecure'] != null && tls['insecure'] is! bool) {
@@ -215,7 +217,9 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         if (reality['enabled'] == true && tls['enabled'] != true) {
           throw const FormatException('sing-box Reality requires TLS to be enabled');
         }
-        if (reality['enabled'] == true && reality['public_key'] is! String) {
+        if (reality['enabled'] == true &&
+            (reality['public_key'] is! String ||
+                (reality['public_key'] as String).isEmpty)) {
           throw const FormatException('Incomplete sing-box Reality TLS: public_key');
         }
         if (reality['enabled'] != null && reality['enabled'] is! bool) {
