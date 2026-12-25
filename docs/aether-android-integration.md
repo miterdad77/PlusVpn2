@@ -6,6 +6,51 @@ PlusVpn2 now has an Android process owner for Aether and an ABI build script. Th
 
 Aether's upstream CLI currently exposes a local SOCKS5 proxy and protocol/scanning flags. A usable end-to-end feature still needs an explicit profile/config model, service start/stop wiring, a protected/direct network strategy that avoids routing Aether's own transport back into its tunnel, listener readiness and failure reporting, plus packaged companion binaries/configuration for features such as Tor/Psiphon. Do not expose a user-facing “Aether connected” state until those pieces and device-level connectivity tests are in place.
 
+## Implementation plan and acceptance gates
+
+This is a dependency-ordered checklist. Keep the feature in an experimental/not-connected state until the end-to-end gate passes.
+
+### Gate 1 — Profile and process contract
+- [ ] Define a typed Aether profile/config model, validation rules, and deterministic mapping to CLI arguments; avoid shell-string argument construction.
+- [ ] Establish executable path, private working directory, config/log location, and supported ABI behavior for installed APKs.
+- [ ] Add tests for invalid config, missing binary, argument mapping, and startup errors.
+
+**Accept when:** a valid profile can produce a documented launch contract and invalid profiles fail before process launch.
+
+### Gate 2 — Service lifecycle and network isolation
+- [ ] Integrate Aether start/stop with the existing VPN service/run lifecycle; do not create a second Android VPN/TUN service.
+- [ ] Ensure stop, revoke, service destruction, failed startup, and unexpected child exit all clean up the child and invalidate stale state.
+- [ ] Select and implement the Android network protection/binding strategy so Aether's upstream connections bypass the app tunnel. Document API-level limitations and fallback behavior.
+- [ ] Add lifecycle/race tests covering concurrent start, stop-during-start, and cleanup after exceptions.
+
+**Accept when:** lifecycle tests show one owned process at most, no leaked child after teardown, and upstream transport is not routed back into Aether's own local proxy/tunnel.
+
+### Gate 3 — Proxy readiness and user-visible state
+- [ ] Detect SOCKS listener readiness with a bounded timeout rather than treating Process.start() as connected.
+- [ ] Surface startup timeout, immediate exit, and relevant stderr/stdout diagnostics in a user-actionable error state.
+- [ ] Monitor child exit after readiness and transition state back to disconnected/failed.
+- [ ] Connect the local listener to the app's supported traffic-routing/configuration path; validate DNS and proxy routing.
+
+**Accept when:** UI reports connected only after listener readiness and a working route, and reports failure/disconnection promptly when the process exits.
+
+### Gate 4 — Packaging and end-to-end validation
+- [ ] Verify all intended Android ABIs, executable permissions, native library extraction/loading behavior, and 16 KB page compatibility in the actual APK.
+- [ ] Add Android instrumentation/device test for start → listener ready → real outbound request through Aether → stop → clean restart.
+- [ ] Test network change, VPN revoke, process crash, and startup timeout on a supported device/API matrix.
+- [ ] Save CI links and APK artifact details; distinguish successful compilation from runtime connectivity validation.
+
+**Accept when:** test evidence demonstrates real traffic through Aether and clean teardown/restart on a real device or documented emulator setup. Process-wrapper tests alone do not satisfy this gate.
+
+### Gate 5 — Release compliance
+- [ ] Review upstream Aether AGPLv3 obligations for the app's distribution and interaction with the repository's GPLv3 license.
+- [ ] Include required license notices, corresponding source availability/source offer, and release documentation before shipping bundled binaries.
+
+**Accept when:** release materials and source compliance are reviewed; do not assume the submodule alone fulfills distribution obligations.
+
+## Current test boundary
+
+The current AetherProcessTest.kt tests process ownership/output/stop using /bin/sh; it does not test the actual Aether binary, SOCKS readiness, Android network protection, VPN routing, or Internet connectivity. VpnService.kt and ManagedRuns.kt currently own the app's existing VPN/TUN lifecycle and are not yet wired to Aether lifecycle/readiness. The Android ABI build script and process owner are groundwork, not a finished user-facing feature.
+
 ## Build the Android executable
 
 Initialize the upstream source submodule and install Rust/Cargo plus Android NDK:
