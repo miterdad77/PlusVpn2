@@ -1,6 +1,22 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+
+Map<String, Object?> _convertHysteria2Obfs(Map obfs) {
+  if (obfs['type'] != 'salamander') {
+    throw FormatException(
+      'Unsupported sing-box Hysteria2 obfuscation: ${obfs['type']}',
+    );
+  }
+  final password = obfs['password'];
+  if (password is! String || password.isEmpty) {
+    throw const FormatException(
+      'Missing sing-box Hysteria2 salamander obfuscation password',
+    );
+  }
+  return {'obfs': 'salamander', 'obfs-password': password};
+}
+
 /// Converts common sing-box outbound-only JSON files into a Clash-compatible
 /// proxy list. Unsupported outbounds are rejected instead of silently dropped.
 Uint8List convertSingBoxOutbounds(Uint8List bytes) {
@@ -108,7 +124,7 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         node.addAll({
           'type': 'hysteria2',
           'password': item['password'],
-          if (item['obfs'] is Map) 'obfs': item['obfs'],
+          if (item['obfs'] is Map) ..._convertHysteria2Obfs(item['obfs'] as Map),
           if (item['up_mbps'] != null) 'up': '${item['up_mbps']} Mbps',
           if (item['down_mbps'] != null) 'down': '${item['down_mbps']} Mbps',
         });
