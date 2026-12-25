@@ -106,6 +106,30 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     if (type == 'hysteria2' && item['obfs'] != null && item['obfs'] is! Map) {
       throw const FormatException('Invalid sing-box Hysteria2 obfuscation settings');
     }
+    if (type == 'vmess') {
+      if (item['alter_id'] != null && item['alter_id'] is! int) {
+        throw const FormatException('Invalid sing-box VMess alter_id');
+      }
+      if (item['security'] != null &&
+          (item['security'] is! String || (item['security'] as String).isEmpty)) {
+        throw const FormatException('Invalid sing-box VMess security');
+      }
+    }
+    if (type == 'vless' && item['flow'] != null && item['flow'] is! String) {
+      throw const FormatException('Invalid sing-box VLESS flow');
+    }
+    if (type == 'tuic' && item['congestion_control'] != null &&
+        item['congestion_control'] is! String) {
+      throw const FormatException('Invalid sing-box TUIC congestion_control');
+    }
+    if (type == 'hysteria2') {
+      for (final field in ['up_mbps', 'down_mbps']) {
+        final value = item[field];
+        if (value != null && (value is! int || value <= 0)) {
+          throw FormatException('Invalid sing-box Hysteria2 $field');
+        }
+      }
+    }
     final node = <String, Object?>{
       'name': item['tag']?.toString() ?? '${type}_${proxies.length + 1}',
       'server': item['server'],
