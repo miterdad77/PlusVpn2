@@ -66,6 +66,19 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       );
     }
     if (const {'direct', 'block', 'dns'}.contains(type)) continue;
+    final requiredStringFields = switch (type) {
+      'shadowsocks' => ['method', 'password'],
+      'vmess' || 'vless' => ['uuid'],
+      'trojan' || 'hysteria2' => ['password'],
+      'tuic' => ['uuid', 'password'],
+      _ => const <String>[],
+    };
+    for (final field in requiredStringFields) {
+      final value = item[field];
+      if (value is! String || value.isEmpty) {
+        throw FormatException('Missing or invalid sing-box $field for $type');
+      }
+    }
     final node = <String, Object?>{
       'name': item['tag']?.toString() ?? '${type}_${proxies.length + 1}',
       'server': item['server'],
