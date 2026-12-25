@@ -56,6 +56,7 @@ class AetherProcessTest {
             arguments = listOf("-c", "exit 0"),
         )
     }
+
     @Test
     fun allowsRestartAfterUnexpectedChildExit() {
         val exitedOutput = CountDownLatch(1)
@@ -67,7 +68,7 @@ class AetherProcessTest {
         runner!!.start(
             executable = File("/bin/sh"),
             workingDirectory = workDir,
-            arguments = listOf("-c", "printf 'aether-test-exiting\\\\n'; exit 7"),
+            arguments = listOf("-c", "printf 'aether-test-exiting\\n'; exit 7"),
         )
 
         assertTrue("child did not emit its exit marker", exitedOutput.await(2, TimeUnit.SECONDS))
@@ -86,5 +87,4 @@ class AetherProcessTest {
         runner!!.stop(timeoutMillis = 100)
         workDir.deleteRecursively()
     }
-
 }
