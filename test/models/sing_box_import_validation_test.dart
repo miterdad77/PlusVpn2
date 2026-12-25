@@ -4,7 +4,7 @@ import 'package:fl_clash/models/sing_box_import.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
-
+void main() {
   group('sing-box outbound validation', () {
     test('preserves Hysteria2 auth and salamander obfuscation separately', () {
       final result = convertSingBoxOutbounds(
