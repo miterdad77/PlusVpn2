@@ -145,6 +145,27 @@ void main() {
       }
     });
 
+    test('rejects malformed protocol-specific field types', () {
+      for (final outbound in [
+        {'type': 'vmess', 'tag': 'node', 'server': 'x', 'server_port': 443,
+         'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'alter_id': 'zero'},
+        {'type': 'vless', 'tag': 'node', 'server': 'x', 'server_port': 443,
+         'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'flow': 42},
+        {'type': 'hysteria2', 'tag': 'node', 'server': 'x', 'server_port': 443,
+         'password': 'secret', 'up_mbps': 0},
+        {'type': 'tuic', 'tag': 'node', 'server': 'x', 'server_port': 443,
+         'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'password': 'secret',
+         'congestion_control': true},
+      ]) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [outbound],
+          }))),
+          throwsFormatException,
+        );
+      }
+    });
+
     test('rejects unsupported outbound settings instead of dropping them', () {
       expect(
         () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
