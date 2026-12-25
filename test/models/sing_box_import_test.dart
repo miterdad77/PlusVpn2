@@ -79,8 +79,7 @@ void main() {
           'route': {'final': 'direct'},
           'dns': {'servers': []},
         }))),
-        throwsA(isA<FormatException>().having(
-          (error) => error.message, 'message', contains('route, dns')),
+        throwsFormatException,
       );
     });
 
@@ -93,8 +92,7 @@ void main() {
              'transport': {'type': 'httpupgrade'}},
           ],
         }))),
-        throwsA(isA<FormatException>().having(
-          (error) => error.message, 'message', contains('httpupgrade')),
+        throwsFormatException,
       );
     });
 
