@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**Security**
+
+- **concord** Upgrade the embedded QuickJS script engine to `rquickjs 0.15.0`, which includes upstream memory-safety fixes for RUSTSEC-2026-0709 and regression tests for the affected JavaScript behaviors.
+
+
 ## v0.9.7 (2026-12-21)
 
 **Features**
