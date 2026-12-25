@@ -6,6 +6,10 @@ Reference project: https://github.com/m4hdisa/Bridge-Android
 Reference revision: main (audited 2026-12-25)
 PlusVpn integration branch: `feature/global-fa-en-localization`
 
+## Protocol support correction from the Concord reference
+
+Concord's published protocol list already overlaps substantially with Bridge and includes VLESS REALITY, xhttp, VMess, Trojan, Shadowsocks, Hysteria2, TUIC and many additional protocols. This means PlusVpn should not automatically add sing-box/Xray just to duplicate protocol names. The remaining work is exact interoperability (URI parsing, query flags, transport/security combinations, VLESS Encryption, mKCP, fragmentation and Xray-specific server behavior) plus real connection tests against compatible endpoints. A listed protocol is not proof every Bridge config variant is supported.
+
 ## Existing PlusVpn foundation
 
 - Flutter application and shared UI across Android, Windows, macOS and Linux.
@@ -19,7 +23,7 @@ PlusVpn integration branch: `feature/global-fa-en-localization`
 
 | Feature | Bridge implementation dependency/behavior | PlusVpn integration direction | Platform | Status |
 |---|---|---|---|---|
-| Core profile protocols | sing-box and Xray; VLESS/Reality/Vision/xhttp, VMess, Trojan, Shadowsocks, Hysteria2, TUIC | First audit Concord parser/runtime support per protocol and URI variant; use Xray/sing-box fallback engines only for verified gaps | Android + desktop engine packaging | Audit |
+| Core profile protocols | sing-box and Xray; VLESS/Reality/Vision/xhttp, VMess, Trojan, Shadowsocks, Hysteria2, TUIC | Concord already advertises broad support including VLESS REALITY/Vision, xhttp, VMess, Trojan, SS, Hysteria2, TUIC and many additional protocols. Prioritize Bridge-format URI/JSON compatibility and server-side variant tests; add another engine only for a proven runtime gap | Android + desktop | Partial core coverage; parity audit |
 | Free WARP | Aether/MASQUE, HTTP/3 and HTTP/2 paths, TLS fragmentation and IPv6 recovery | New engine adapter and service lifecycle contract; never replace Concord's service | Android first; desktop feasibility separate | Audit |
 | WARP recovery | retry/route switching and recovery logic | Port behavior only after tests against current Android network changes, VPN consent and service restarts | Android | Audit |
 | WARP country exits via Psiphon | Psiphon SDK/core and country relay choices | Evaluate API, supported countries, binary/license provenance and privacy; don't promise country choice until upstream confirms it | Android first | Audit |
@@ -58,7 +62,7 @@ Also state that PlusVpn is a modified, unofficial version and use its own name/i
 
 - [ ] P0: complete source, license, binary provenance, API and platform audit; add automated parity checklist.
 - [ ] P1: shared engine/provider abstraction and lifecycle tests without changing current Concord path.
-- [ ] P2: protocol URI/config interoperability tests; integrate verified protocol gaps.
+- [ ] P2: protocol URI/config interoperability tests against Bridge's supported URI/query/JSON variants; add verified missing protocol variants (not duplicate protocols Concord already supports).
 - [ ] P3: Android WARP engine proof-of-concept using existing VPN service ownership; test start/stop, network switch, recovery and no-leak behavior.
 - [ ] P4: Psiphon/WARP country provider after API and redistribution review.
 - [ ] P5: Firefox VPN account, quota, relay and browser/system scope implementation after provider access review.
