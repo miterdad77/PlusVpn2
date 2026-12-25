@@ -67,5 +67,35 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('rejects full sing-box configs instead of dropping route and DNS', () {
+      expect(
+        () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+          'outbounds': [
+            {'type': 'direct', 'tag': 'direct'},
+            {'type': 'vless', 'tag': 'node', 'server': 'x', 'server_port': 443,
+             'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},
+          ],
+          'route': {'final': 'direct'},
+          'dns': {'servers': []},
+        }))),
+        throwsA(isA<FormatException>().having(
+          (error) => error.message, 'message', contains('route, dns')),
+      );
+    });
+
+    test('rejects unknown transport instead of silently ignoring it', () {
+      expect(
+        () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+          'outbounds': [
+            {'type': 'vless', 'tag': 'node', 'server': 'x', 'server_port': 443,
+             'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+             'transport': {'type': 'httpupgrade'}},
+          ],
+        }))),
+        throwsA(isA<FormatException>().having(
+          (error) => error.message, 'message', contains('httpupgrade')),
+      );
+    });
   });
 }
