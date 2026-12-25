@@ -2,6 +2,7 @@ package com.follow.clash.service.aether
 
 import java.io.File
 import java.nio.file.Files
+import java.io.DataInputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -68,6 +69,14 @@ class AetherProcessTest {
         val listener = ServerSocket().apply {
             bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0))
         }
+        val listenerThread = Thread {
+            listener.accept().use { client ->
+                val greeting = ByteArray(3)
+                DataInputStream(client.getInputStream()).readFully(greeting)
+                client.getOutputStream().write(byteArrayOf(5, 0))
+                client.getOutputStream().flush()
+            }
+        }.apply { start() }
         try {
             runner!!.start(
                 executable = File("/bin/sh"),
@@ -75,7 +84,7 @@ class AetherProcessTest {
                 arguments = listOf("-c", "sleep 5"),
             )
             assertTrue(
-                "local listener was not detected",
+                "SOCKS5 listener did not accept a greeting",
                 runner!!.awaitListenerReady(
                     host = InetAddress.getLoopbackAddress().hostAddress,
                     port = listener.localPort,
@@ -84,6 +93,7 @@ class AetherProcessTest {
             )
         } finally {
             listener.close()
+            listenerThread.join(500)
             workDir.deleteRecursively()
         }
     }
