@@ -69,6 +69,23 @@ AETHER_ABIS=arm64-v8a ANDROID_NDK_HOME=/path/to/android-ndk bash compile-aether.
 
 The executable is staged as android/app/src/main/jniLibs/<abi>/libaether.so so Android packages it in the app's native library directory. The script uses API 29 NDK clang, enables 16 KB max/common ELF page sizes, and rejects an unexpected dynamic dependency on libc++_shared.so.
 
+
+
+## Protected egress bridge groundwork (2026-12-26)
+
+The Android service module now contains `ProtectedSocksProxy`, a loopback-only SOCKS5 CONNECT bridge intended to be Aether's `--upstream`:
+
+- It binds only to `127.0.0.1` on an ephemeral port and generates per-instance SOCKS username/password credentials. The URL is exposed as `socks5h://user:password@127.0.0.1:<port>`; clients without the credentials are rejected.
+- For each CONNECT request, it resolves the requested hostname through a caller-supplied resolver, creates a new TCP socket, calls the injected Android protection callback before `connect()`, and relays both directions.
+- The DNS resolver is mandatory; production wiring must supply a resolver tied to the selected physical/underlying Android `Network`, not the default process resolver.
+- UDP ASSOCIATE is explicitly rejected. The only supported Aether transport with this bridge is MASQUE over HTTP/2, selected using `--masque --h2 --upstream <upstreamUrl>`. Do not launch Aether in its default HTTP/3/QUIC mode through this TCP-only bridge.
+
+Unit tests cover authenticated SOCKS negotiation, domain resolution injection, a real local TCP echo through CONNECT, the ordering of `protect(socket)` before `connect()`, rejection of invalid credentials, and explicit UDP rejection.
+
+This is not yet a production integration: `ProtectedSocksProxy` is not started/stopped by `VpnService` or `ManagedRuns`; no Android `Network` selection/binding implementation is wired; and the Aether SOCKS listener is not yet connected to the existing Clash/Core traffic-routing configuration. Consequently it does not yet prove that Aether can reach the Internet on-device or that app traffic is routed through Aether. The remaining work is to add a service-owned runtime that supplies `VpnService.protect(Socket)` and underlying-network DNS/binding, owns both proxy and child lifecycle, then adds Aether as an outbound to the existing core routing path and verifies end-to-end traffic.
+
+The app repository now pins the Aether submodule gitlink to upstream commit `7c37ea50b6c6e729772a449b53c22b53cbc03511`, not merely the new URL. This matters because changing `.gitmodules` alone would leave the old submodule commit reference in the app tree.
+
 ## License review
 
 The upstream Aether repository declares **GNU AGPLv3**. PlusVpn2's repository declares **GNU GPLv3**. Before distributing an APK that bundles the Aether executable, verify the combined distribution's license notices and source-code offer/compliance obligations; include the corresponding Aether source and license in the release materials. The submodule pins the source in the app repository history, but that alone is not a user-facing compliance notice or source offer.
