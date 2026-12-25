@@ -12,6 +12,8 @@ import java.net.SocketException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 /**
  * A loopback-only SOCKS5 CONNECT bridge whose outbound TCP sockets are excluded from Android's
@@ -26,6 +28,8 @@ internal class ProtectedSocksProxy(
     private val onFailure: (Throwable) -> Unit = {},
 ) : AutoCloseable {
     private val running = AtomicBoolean(false)
+    private val username = randomCredential()
+    private val password = randomCredential()
     private val workers: ExecutorService = Executors.newCachedThreadPool { task ->
         Thread(task, "aether-protected-socks-worker").apply { isDaemon = true }
     }
@@ -35,6 +39,13 @@ internal class ProtectedSocksProxy(
 
     val port: Int
         get() = server?.localPort ?: 0
+
+    /** Credentials are random per instance so other local apps cannot use this bypass proxy. */
+    val upstreamUrl: String
+        get() {
+            check(port != 0) { "protected SOCKS proxy is not running" }
+            return "socks5h://$username:$password@127.0.0.1:$port"
+        }
 
     @Synchronized
     fun start(): Int {
@@ -84,23 +95,39 @@ internal class ProtectedSocksProxy(
             val methodCount = input.readUnsignedByte()
             val methods = ByteArray(methodCount)
             input.readFully(methods)
-            if (methods.none { it.toInt() and 0xff == NO_AUTH }) {
+            if (methods.none { (it.toInt() and 0xff) == USER_PASSWORD }) {
                 output.write(byteArrayOf(SOCKS_VERSION.toByte(), NO_ACCEPTABLE_METHOD.toByte()))
                 return
             }
-            output.write(byteArrayOf(SOCKS_VERSION.toByte(), NO_AUTH.toByte()))
+            output.write(byteArrayOf(SOCKS_VERSION.toByte(), USER_PASSWORD.toByte()))
+
+            if (input.readUnsignedByte() != AUTH_VERSION) return
+            val userLength = input.readUnsignedByte()
+            val suppliedUser = ByteArray(userLength).also { input.readFully(it) }
+            val passwordLength = input.readUnsignedByte()
+            val suppliedPassword = ByteArray(passwordLength).also { input.readFully(it) }
+            val userMatches = MessageDigest.isEqual(suppliedUser, username.toByteArray(Charsets.US_ASCII))
+            val passwordMatches = MessageDigest.isEqual(
+                suppliedPassword,
+                password.toByteArray(Charsets.US_ASCII),
+            )
+            if (!userMatches || !passwordMatches) {
+                output.write(byteArrayOf(AUTH_VERSION.toByte(), AUTH_FAILED.toByte()))
+                return
+            }
+            output.write(byteArrayOf(AUTH_VERSION.toByte(), AUTH_SUCCEEDED.toByte()))
 
             if (input.readUnsignedByte() != SOCKS_VERSION) return
             val command = input.readUnsignedByte()
             input.readUnsignedByte() // Reserved.
             val addressType = input.readUnsignedByte()
             val host = when (addressType) {
-                IPV4 -> InetAddress.getByAddress(ByteArray(4).also(input::readFully)).hostAddress
-                IPV6 -> InetAddress.getByAddress(ByteArray(16).also(input::readFully)).hostAddress
+                IPV4 -> InetAddress.getByAddress(ByteArray(4).also { input.readFully(it) }).hostAddress
+                IPV6 -> InetAddress.getByAddress(ByteArray(16).also { input.readFully(it) }).hostAddress
                 DOMAIN -> {
                     val length = input.readUnsignedByte()
                     require(length > 0) { "SOCKS domain name is empty" }
-                    ByteArray(length).also(input::readFully).toString(Charsets.US_ASCII)
+                    ByteArray(length).also { input.readFully(it) }.toString(Charsets.US_ASCII)
                 }
                 else -> {
                     writeReply(output, ADDRESS_TYPE_NOT_SUPPORTED)
@@ -129,7 +156,7 @@ internal class ProtectedSocksProxy(
 
     private fun connectProtected(host: String, destinationPort: Int): Socket? {
         val addresses = runCatching {
-            host.toIpAddress()?.let(::arrayOf) ?: resolveHost(host)
+            host.toIpAddress()?.let { arrayOf(it) } ?: resolveHost(host)
         }.getOrElse {
             onFailure(it)
             return null
@@ -216,14 +243,28 @@ internal class ProtectedSocksProxy(
         acceptThread = null
     }
 
-    private fun String.toIpAddress(): InetAddress? =
-        runCatching { InetAddress.getByName(this) }
-            .getOrNull()
-            ?.takeIf { it.hostAddress == this || this.contains(':') }
+    private fun String.toIpAddress(): InetAddress? {
+        val ipv4 = split('.')
+        if (ipv4.size == 4) {
+            val octets = ipv4.map { it.toIntOrNull()?.takeIf { value -> value in 0..255 } ?: return null }
+            return InetAddress.getByAddress(octets.map(Int::toByte).toByteArray())
+        }
+        // A colon makes this an IPv6 literal; getByName does not perform hostname DNS in this case.
+        return if (contains(':')) runCatching { InetAddress.getByName(this) }.getOrNull() else null
+    }
+
+    private fun randomCredential(): String {
+        val bytes = ByteArray(24)
+        SecureRandom().nextBytes(bytes)
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
 
     private companion object {
         const val SOCKS_VERSION = 5
-        const val NO_AUTH = 0
+        const val USER_PASSWORD = 2
+        const val AUTH_VERSION = 1
+        const val AUTH_FAILED = 1
+        const val AUTH_SUCCEEDED = 0
         const val NO_ACCEPTABLE_METHOD = 0xff
         const val CONNECT = 1
         const val IPV4 = 1
