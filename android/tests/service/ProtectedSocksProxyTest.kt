@@ -2,7 +2,6 @@ package com.follow.clash.service.aether
 
 import java.io.DataInputStream
 import java.net.InetAddress
-import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicInteger
@@ -15,7 +14,7 @@ import org.junit.Test
 
 class ProtectedSocksProxyTest {
     @Test
-    fun connectsThroughLoopbackSocksAndProtectsSocketBeforeConnect() {
+    fun connectsThroughAuthenticatedLoopbackSocksAndProtectsSocketBeforeConnect() {
         val loopback = InetAddress.getByName("127.0.0.1")
         val target = ServerSocket(0, 1, loopback)
         val serverFailure = AtomicReference<Throwable?>()
@@ -56,10 +55,9 @@ class ProtectedSocksProxyTest {
                 output.flush()
                 assertArrayEquals(byteArrayOf(5, 2), ByteArray(2).also { input.readFully(it) })
 
-                val authUser = proxy.upstreamUrl.substringAfter("://").substringBefore(':')
-                val authPassword = proxy.upstreamUrl.substringAfter(':').substringBefore('@')
-                val userBytes = authUser.toByteArray(Charsets.US_ASCII)
-                val passwordBytes = authPassword.toByteArray(Charsets.US_ASCII)
+                val credentials = proxy.upstreamUrl.substringAfter("://").substringBefore('@')
+                val userBytes = credentials.substringBefore(':').toByteArray(Charsets.US_ASCII)
+                val passwordBytes = credentials.substringAfter(':').toByteArray(Charsets.US_ASCII)
                 output.write(byteArrayOf(1, userBytes.size.toByte()))
                 output.write(userBytes)
                 output.write(passwordBytes.size)
@@ -79,7 +77,7 @@ class ProtectedSocksProxyTest {
                 output.write("hello".toByteArray(Charsets.US_ASCII))
                 output.flush()
 
-                val echoed = ByteArray(5).also(input::readFully)
+                val echoed = ByteArray(5).also { input.readFully(it) }
                 assertArrayEquals("hello".toByteArray(Charsets.US_ASCII), echoed)
             }
 
@@ -88,6 +86,7 @@ class ProtectedSocksProxyTest {
             assertEquals(null, serverFailure.get())
             assertEquals("exactly one outbound socket should be protected", 1, protectCalls.get())
             assertTrue("SOCKS listener must bind to loopback", proxy.port > 0)
+            assertTrue("upstream URL must include per-instance credentials", proxy.upstreamUrl.contains('@'))
         } finally {
             proxy.close()
             target.close()
@@ -96,7 +95,7 @@ class ProtectedSocksProxyTest {
     }
 
     @Test
-    fun refusesUdpAssociateBecauseTheBridgeIsTcpOnly() {
+    fun refusesRequestsWithoutThePerInstanceCredentials() {
         val proxy = ProtectedSocksProxy(protectSocket = { true })
         try {
             val loopback = InetAddress.getByName("127.0.0.1")
@@ -104,12 +103,12 @@ class ProtectedSocksProxyTest {
                 client.soTimeout = 2_000
                 val input = DataInputStream(client.getInputStream())
                 val output = client.getOutputStream()
-                output.write(byteArrayOf(5, 1, 0))
+                output.write(byteArrayOf(5, 1, 2))
                 output.flush()
                 assertArrayEquals(byteArrayOf(5, 2), ByteArray(2).also { input.readFully(it) })
-                val userBytes = "wrong".toByteArray(Charsets.US_ASCII)
-                output.write(byteArrayOf(1, userBytes.size.toByte()))
-                output.write(userBytes)
+                val wrongUser = "wrong".toByteArray(Charsets.US_ASCII)
+                output.write(byteArrayOf(1, wrongUser.size.toByte()))
+                output.write(wrongUser)
                 output.write(byteArrayOf(1, 0))
                 output.flush()
                 assertArrayEquals(byteArrayOf(1, 1), ByteArray(2).also { input.readFully(it) })
@@ -131,10 +130,10 @@ class ProtectedSocksProxyTest {
                 output.write(byteArrayOf(5, 1, 2))
                 output.flush()
                 assertArrayEquals(byteArrayOf(5, 2), ByteArray(2).also { input.readFully(it) })
-                val userBytes = proxy.upstreamUrl.substringAfter("://").substringBefore(':')
-                    .toByteArray(Charsets.US_ASCII)
-                val passwordBytes = proxy.upstreamUrl.substringAfter(':').substringBefore('@')
-                    .toByteArray(Charsets.US_ASCII)
+
+                val credentials = proxy.upstreamUrl.substringAfter("://").substringBefore('@')
+                val userBytes = credentials.substringBefore(':').toByteArray(Charsets.US_ASCII)
+                val passwordBytes = credentials.substringAfter(':').toByteArray(Charsets.US_ASCII)
                 output.write(byteArrayOf(1, userBytes.size.toByte()))
                 output.write(userBytes)
                 output.write(passwordBytes.size)
