@@ -72,3 +72,20 @@ The executable is staged as android/app/src/main/jniLibs/<abi>/libaether.so so A
 ## License review
 
 The upstream Aether repository declares **GNU AGPLv3**. PlusVpn2's repository declares **GNU GPLv3**. Before distributing an APK that bundles the Aether executable, verify the combined distribution's license notices and source-code offer/compliance obligations; include the corresponding Aether source and license in the release materials. The submodule pins the source in the app repository history, but that alone is not a user-facing compliance notice or source offer.
+
+
+## Verified upstream Aether contract (2026-12-26)
+
+The upstream submodule URL is now the canonical `https://github.com/CluvexStudio/Aether.git`. The previous `patterniha/Aether` URL no longer resolves. The upstream source was checked directly:
+
+- Cargo package: `aether`; the executable target is `aether`; the crate also builds as `cdylib` and `staticlib`.
+- CLI listener: `--bind <addr>`; default SOCKS5 address is `127.0.0.1:1819`. The equivalent environment variable is `AETHER_SOCKS`.
+- Persistent state/config base: `--config <path>` / `AETHER_CONFIG`; default is `aether.toml` relative to the process working directory.
+- Non-interactive protocol and scan selection are supported by `--masque`, `--wg`, `--gool`, `--mim`, and `--scan <mode>`; IP selection supports `-4`, `-6`, and `--dual`.
+- The CLI parser applies these flags to the Aether settings layer; passing a structured argv list to `ProcessBuilder` is appropriate and shell concatenation is unnecessary.
+- The upstream Rust library exports a C ABI, including `aether_core_start`, job poll/cancel/free, identity open, scan, verify and tunnel operations. This is a potential integration path, but it does not by itself provide Android `VpnService.protect()` callbacks.
+- Upstream documents `--mark` as setting Linux `SO_MARK` and explicitly says it needs root or `CAP_NET_ADMIN`. It must not be treated as a viable stock-Android solution without proving that the app has the required capability.
+
+A deterministic *process-only* launch contract can therefore be formed from argv such as `--masque --balanced -4 --bind 127.0.0.1:1819 --config <private-dir>/aether.toml`. This is not an approved production launch yet: the child process's outbound sockets still need a proven route that bypasses the app's TUN. Do not mark the VPN connected or merge Aether into the existing routing path until that Android network-isolation design is implemented and tested.
+
+The upstream Cargo manifest depends on the sibling `../quiche/quiche` path. Recursive submodule initialization is required; a successful fetch of the Aether repository alone does not prove that the native build dependencies are present.
