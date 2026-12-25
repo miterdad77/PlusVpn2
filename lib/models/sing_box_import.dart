@@ -1,0 +1,113 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:yaml/yaml.dart';
+import 'package:yaml/yaml.dart' as yaml;
+
+/// Converts common sing-box outbound-only JSON files into a Clash-compatible
+/// proxy list. Unsupported outbounds are rejected instead of silently dropped.
+Uint8List convertSingBoxOutbounds(Uint8List bytes) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(utf8.decode(bytes));
+  } on FormatException {
+    return bytes;
+  }
+  if (decoded is! Map || decoded['outbounds'] is! List) return bytes;
+  final outbounds = decoded['outbounds'] as List;
+  final proxies = <Map<String, Object?>>[];
+  for (final item in outbounds) {
+    if (item is! Map || item['type'] is! String) continue;
+    final type = item['type'] as String;
+    if (const {'direct', 'block', 'dns', 'selector', 'urltest'}.contains(type)) {
+      continue;
+    }
+    final node = <String, Object?>{
+      'name': item['tag']?.toString() ?? '${type}_${proxies.length + 1}',
+      'server': item['server'],
+      'port': item['server_port'],
+    };
+    switch (type) {
+      case 'shadowsocks':
+        node.addAll({
+          'type': 'ss',
+          'cipher': item['method'],
+          'password': item['password'],
+        });
+      case 'vmess':
+        node.addAll({
+          'type': 'vmess',
+          'uuid': item['uuid'],
+          'alterId': item['alter_id'] ?? 0,
+          'cipher': item['security'] ?? 'auto',
+        });
+      case 'vless':
+        node.addAll({
+          'type': 'vless',
+          'uuid': item['uuid'],
+          if (item['flow'] != null) 'flow': item['flow'],
+        });
+      case 'trojan':
+        node.addAll({'type': 'trojan', 'password': item['password']});
+      case 'hysteria2':
+        node.addAll({
+          'type': 'hysteria2',
+          'password': item['password'] ?? item['obfs']?['password'],
+          if (item['up_mbps'] != null) 'up': '${item['up_mbps']} Mbps',
+          if (item['down_mbps'] != null) 'down': '${item['down_mbps']} Mbps',
+        });
+      case 'tuic':
+        node.addAll({
+          'type': 'tuic',
+          'uuid': item['uuid'],
+          'password': item['password'],
+          if (item['congestion_control'] != null)
+            'congestion-control': item['congestion_control'],
+        });
+      default:
+        throw FormatException('Unsupported sing-box outbound: $type');
+    }
+    if (node.values.any((value) => value == null)) {
+      throw FormatException('Incomplete sing-box outbound: $type');
+    }
+    final tls = item['tls'];
+    if (tls is Map && tls['enabled'] == true) {
+      node['tls'] = true;
+      if (tls['server_name'] != null) node['servername'] = tls['server_name'];
+      if (tls['insecure'] == true) node['skip-cert-verify'] = true;
+      final reality = tls['reality'];
+      if (reality is Map && reality['enabled'] == true) {
+        node['reality-opts'] = {
+          if (reality['public_key'] != null) 'public-key': reality['public_key'],
+          if (reality['short_id'] != null) 'short-id': reality['short_id'],
+        };
+      }
+    }
+    final transport = item['transport'];
+    if (transport is Map) {
+      switch (transport['type']) {
+        case 'ws':
+          node['network'] = 'ws';
+          node['ws-opts'] = {
+            if (transport['path'] != null) 'path': transport['path'],
+            if (transport['headers'] is Map) 'headers': transport['headers'],
+          };
+        case 'grpc':
+          node['network'] = 'grpc';
+          node['grpc-opts'] = {
+            if (transport['service_name'] != null)
+              'grpc-service-name': transport['service_name'],
+          };
+        case 'http':
+          node['network'] = 'h2';
+          node['h2-opts'] = {
+            if (transport['path'] != null) 'path': [transport['path']],
+            if (transport['host'] is List) 'host': transport['host'],
+          };
+      }
+    }
+    proxies.add(node);
+  }
+  if (proxies.isEmpty) throw const FormatException('No supported sing-box outbounds found');
+  return Uint8List.fromList(utf8.encode(yaml.encode({'proxies': proxies})));
+}
