@@ -1,6 +1,7 @@
 package com.follow.clash.service.aether
 
 import java.io.File
+import java.io.DataInputStream
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -110,7 +111,17 @@ class AetherProcess(
             val connectTimeout = minOf(probeTimeoutMillis.toLong(), remainingMillis).toInt()
             try {
                 Socket().use { socket ->
+                    socket.soTimeout = connectTimeout
                     socket.connect(address, connectTimeout)
+                    // A completed TCP handshake can sit in the kernel backlog before Aether is
+                    // actually accepting SOCKS clients. Require a SOCKS5 greeting response too.
+                    socket.getOutputStream().write(byteArrayOf(5, 1, 0))
+                    socket.getOutputStream().flush()
+                    val greeting = ByteArray(2)
+                    DataInputStream(socket.getInputStream()).readFully(greeting)
+                    if (greeting[0].toInt() != 5 || greeting[1].toInt() != 0) {
+                        throw IOException("SOCKS5 listener did not accept the no-auth greeting")
+                    }
                 }
                 return child.isAlive
             } catch (_: IOException) {
