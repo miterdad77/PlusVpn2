@@ -26,7 +26,9 @@ Map<String, Set<String>> _arbKeys() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('complete locales carry the template keys and Persian is a valid subset', () {
+  test(
+    'complete locales carry template keys and Persian is a valid subset',
+    () {
     final byFile = _arbKeys();
     expect(byFile, isNotEmpty, reason: 'no .arb files were read from $_arbDir');
 
@@ -52,7 +54,8 @@ void main() {
         reason: 'intl_fa.arb contains keys absent from the English template.',
       );
     }
-  });
+    },
+  );
 
   test('a message with several placeholders declares them in text order', () {
     final template =
