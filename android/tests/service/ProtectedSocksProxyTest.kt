@@ -97,10 +97,13 @@ class ProtectedSocksProxyTest {
     @Test
     fun rejectsWrongCredentialsBeforeOpeningAnOutboundSocket() {
         val protectCalls = AtomicInteger()
-        val proxy = ProtectedSocksProxy(protectSocket = {
-            protectCalls.incrementAndGet()
-            true
-        })
+        val proxy = ProtectedSocksProxy(
+            protectSocket = {
+                protectCalls.incrementAndGet()
+                true
+            },
+            resolveHost = InetAddress::getAllByName,
+        )
         try {
             val loopback = InetAddress.getByName("127.0.0.1")
             Socket(loopback, proxy.start()).use { client ->
@@ -125,7 +128,10 @@ class ProtectedSocksProxyTest {
 
     @Test
     fun refusesUdpAssociateBecauseTheBridgeIsTcpOnly() {
-        val proxy = ProtectedSocksProxy(protectSocket = { true })
+        val proxy = ProtectedSocksProxy(
+            protectSocket = { true },
+            resolveHost = InetAddress::getAllByName,
+        )
         try {
             val loopback = InetAddress.getByName("127.0.0.1")
             Socket(loopback, proxy.start()).use { client ->
