@@ -93,7 +93,19 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         'import individual proxy outbounds or a Clash profile',
       );
     }
-    if (const {'direct', 'block', 'dns'}.contains(type)) continue;
+    if (const {'direct', 'block', 'dns'}.contains(type)) {
+      final extraKeys = item.keys
+          .where((key) => !const {'type', 'tag'}.contains(key))
+          .map((key) => key.toString())
+          .toList();
+      if (extraKeys.isNotEmpty) {
+        throw FormatException(
+          'Unsupported sing-box $type outbound settings: '
+          '${extraKeys.join(', ')}',
+        );
+      }
+      continue;
+    }
     final requiredStringFields = switch (type) {
       'shadowsocks' => ['method', 'password'],
       'vmess' || 'vless' => ['uuid'],
