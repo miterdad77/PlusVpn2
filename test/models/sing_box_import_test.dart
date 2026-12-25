@@ -197,6 +197,23 @@ void main() {
       }
     });
 
+    test('rejects empty TLS server name and Reality public key', () {
+      for (final tls in [
+        {'enabled': true, 'server_name': ''},
+        {'enabled': true, 'reality': {'enabled': true, 'public_key': ''}},
+      ]) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [
+              {'type': 'vless', 'tag': 'node', 'server': 'x', 'server_port': 443,
+               'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'tls': tls},
+            ],
+          }))),
+          throwsFormatException,
+        );
+      }
+    });
+
     test('rejects Reality enabled without TLS or public key', () {
       for (final tls in [
         {'enabled': false, 'reality': {'enabled': true, 'public_key': 'key'}},
