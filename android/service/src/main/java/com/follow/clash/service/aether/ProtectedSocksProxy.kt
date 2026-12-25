@@ -9,11 +9,11 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.ConcurrentHashMap
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -29,6 +29,7 @@ internal class ProtectedSocksProxy(
     private val onFailure: (Throwable) -> Unit = {},
 ) : AutoCloseable {
     private val running = AtomicBoolean(false)
+    private val closed = AtomicBoolean(false)
     private val username = randomCredential()
     private val password = randomCredential()
     private val activeSockets = ConcurrentHashMap.newKeySet<Socket>()
@@ -51,6 +52,7 @@ internal class ProtectedSocksProxy(
 
     @Synchronized
     fun start(): Int {
+        check(!closed.get()) { "protected SOCKS proxy is closed" }
         check(!running.get()) { "protected SOCKS proxy is already running" }
         val listener = ServerSocket().apply {
             reuseAddress = false
@@ -69,7 +71,10 @@ internal class ProtectedSocksProxy(
         while (running.get()) {
             try {
                 val client = listener.accept()
-                activeSockets.add(client)
+                if (!registerActive(client)) {
+                    client.close()
+                    continue
+                }
                 workers.execute {
                     try {
                         handle(client)
@@ -181,6 +186,10 @@ internal class ProtectedSocksProxy(
                 }
                 candidate.tcpNoDelay = true
                 candidate.connect(InetSocketAddress(address, destinationPort), CONNECT_TIMEOUT_MS)
+                if (!registerActive(candidate)) {
+                    candidate.close()
+                    return null
+                }
                 return candidate
             } catch (error: IOException) {
                 lastFailure = error
@@ -241,7 +250,8 @@ internal class ProtectedSocksProxy(
 
     @Synchronized
     override fun close() {
-        if (!running.getAndSet(false)) return
+        if (!closed.compareAndSet(false, true)) return
+        running.set(false)
         runCatching { server?.close() }
         server = null
         activeSockets.toList().forEach { socket -> runCatching { socket.close() } }
@@ -255,11 +265,22 @@ internal class ProtectedSocksProxy(
         acceptThread = null
     }
 
+    private fun registerActive(socket: Socket): Boolean {
+        if (!running.get()) return false
+        activeSockets.add(socket)
+        if (!running.get()) {
+            activeSockets.remove(socket)
+            runCatching { socket.close() }
+            return false
+        }
+        return true
+    }
+
     private fun String.toIpAddress(): InetAddress? {
         val ipv4 = split('.')
         if (ipv4.size == 4) {
             val octets = ipv4.map { it.toIntOrNull()?.takeIf { value -> value in 0..255 } ?: return null }
-            return InetAddress.getByAddress(octets.map(Int::toByte).toByteArray())
+            return InetAddress.getByAddress(octets.map { it.toByte() }.toByteArray())
         }
         // A colon makes this an IPv6 literal; getByName does not perform hostname DNS in this case.
         return if (contains(':')) runCatching { InetAddress.getByName(this) }.getOrNull() else null
