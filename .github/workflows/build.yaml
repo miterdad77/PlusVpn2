@@ -386,6 +386,29 @@ jobs:
         working-directory: concord
         run: cargo run -p xtask -- schema --check
 
+      # cargo-deny rejects stale ignore entries when the advisory is no longer in its resolved graph.
+      # Keep the security check strict: remove only this obsolete exception if the crate is absent.
+      - name: Prune absent proc-macro-error2 advisory exception
+        working-directory: concord
+        run: |
+          if ! cargo tree --workspace --locked | grep -q 'proc-macro-error2'; then
+            python3 - <<'PY'
+          from pathlib import Path
+          path = Path("deny.toml")
+          text = path.read_text()
+          text = text.replace(
+              '  # basic-toml and proc-macro-error2 only run at compile time, inside age\'s i18n macros (i18n-config and\\n'
+              '  # i18n-embed-fl); neither is linked into a binary, and neither has a fixed release to move to.\\n',
+              '  # basic-toml only runs at compile time inside age\'s i18n macros; it is not linked into a binary.\\n',
+          )
+          text = text.replace(
+              '  { id = "RUSTSEC-2026-0173", reason = "proc-macro-error2: unmaintained, compile-time only through age\'s i18n-embed-fl macros" },\\n',
+              '',
+          )
+          path.write_text(text)
+          PY
+          fi
+
       - name: Check dependencies
         working-directory: concord
         run: cargo deny check
