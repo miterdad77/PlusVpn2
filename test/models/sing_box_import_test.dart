@@ -106,8 +106,27 @@ void main() {
       })));
       final proxies = (loadYaml(utf8.decode(result)) as Map)['proxies'] as List;
       expect(proxies.single['password'], 'auth-secret');
-      expect(proxies.single['obfs']['password'], 'obfs-secret');
-      expect(proxies.single['obfs']['type'], 'salamander');
+      expect(proxies.single['obfs'], 'salamander');
+      expect(proxies.single['obfs-password'], 'obfs-secret');
+    });
+
+
+    test('rejects unknown Hysteria2 obfuscation types and missing passwords', () {
+      for (final obfs in [
+        {'type': 'unknown', 'password': 'secret'},
+        {'type': 'salamander'},
+        {'type': 'salamander', 'password': ''},
+      ]) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [
+              {'type': 'hysteria2', 'tag': 'hy2', 'server': 'h.example',
+               'server_port': 443, 'password': 'auth-secret', 'obfs': obfs},
+            ],
+          }))),
+          throwsFormatException,
+        );
+      }
     });
 
     test('rejects selector and urltest groups that would be lost in flat import', () {
