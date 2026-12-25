@@ -1,0 +1,90 @@
+package com.follow.clash.service.aether
+
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Owns one Aether CLI process without taking ownership of Android's VPN/TUN lifecycle.
+ *
+ * Aether is an auxiliary proxy core: the app's existing VPN service remains responsible for
+ * establishing the system tunnel and routing traffic to the local listener it exposes.
+ */
+class AetherProcess(
+    private val onOutput: (String) -> Unit = {},
+) : AutoCloseable {
+    private val lock = Any()
+    private var process: Process? = null
+    private var outputThread: Thread? = null
+    private val stopping = AtomicBoolean(false)
+
+    val isRunning: Boolean
+        get() = synchronized(lock) { process?.isAlive == true }
+
+    /**
+     * Starts the packaged executable with explicit argv (never shell-concatenated) and a private
+     * working directory. Returns the child process for readiness checks and diagnostics.
+     */
+    @Throws(IOException::class)
+    fun start(
+        executable: File,
+        workingDirectory: File,
+        arguments: List<String>,
+        environment: Map<String, String> = emptyMap(),
+    ): Process = synchronized(lock) {
+        check(process?.isAlive != true) { "Aether process is already running" }
+        require(executable.isFile) { "Aether executable is missing" }
+        require(workingDirectory.isDirectory || workingDirectory.mkdirs()) {
+            "Aether working directory could not be created"
+        }
+        require(executable.canExecute()) { "Aether executable is not executable" }
+
+        stopping.set(false)
+        val child = ProcessBuilder(listOf(executable.absolutePath) + arguments)
+            .directory(workingDirectory)
+            .redirectErrorStream(true)
+            .apply { this.environment().putAll(environment) }
+            .start()
+        process = child
+        outputThread = Thread({
+            try {
+                child.inputStream.bufferedReader().useLines { lines ->
+                    lines.forEach { line ->
+                        if (!stopping.get()) onOutput(line)
+                    }
+                }
+            } catch (_: IOException) {
+                // Closing the child stream during stop is expected.
+            }
+        }, "aether-output").apply {
+            isDaemon = true
+            start()
+        }
+        child
+    }
+
+    /** Stops the child gracefully first, then forcefully if it ignores the shutdown signal. */
+    fun stop(timeoutMillis: Long = 2_000): Int? {
+        require(timeoutMillis >= 0) { "timeoutMillis must be non-negative" }
+        val child = synchronized(lock) {
+            stopping.set(true)
+            process.also { process = null }
+        } ?: return null
+
+        if (child.isAlive) {
+            child.destroy()
+            if (!child.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
+                child.destroyForcibly()
+                child.waitFor()
+            }
+        }
+        outputThread?.join(500)
+        outputThread = null
+        return child.exitValue()
+    }
+
+    override fun close() {
+        stop()
+    }
+}
