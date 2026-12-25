@@ -95,6 +95,35 @@ class ProtectedSocksProxyTest {
     }
 
     @Test
+    fun rejectsWrongCredentialsBeforeOpeningAnOutboundSocket() {
+        val protectCalls = AtomicInteger()
+        val proxy = ProtectedSocksProxy(protectSocket = {
+            protectCalls.incrementAndGet()
+            true
+        })
+        try {
+            val loopback = InetAddress.getByName("127.0.0.1")
+            Socket(loopback, proxy.start()).use { client ->
+                client.soTimeout = 2_000
+                val input = DataInputStream(client.getInputStream())
+                val output = client.getOutputStream()
+                output.write(byteArrayOf(5, 1, 2))
+                output.flush()
+                assertArrayEquals(byteArrayOf(5, 2), ByteArray(2).also { input.readFully(it) })
+                val wrongUser = "wrong".toByteArray(Charsets.US_ASCII)
+                output.write(byteArrayOf(1, wrongUser.size.toByte()))
+                output.write(wrongUser)
+                output.write(byteArrayOf(1, 0))
+                output.flush()
+                assertArrayEquals(byteArrayOf(1, 1), ByteArray(2).also { input.readFully(it) })
+            }
+            assertEquals("invalid credentials must not create outbound sockets", 0, protectCalls.get())
+        } finally {
+            proxy.close()
+        }
+    }
+
+    @Test
     fun refusesUdpAssociateBecauseTheBridgeIsTcpOnly() {
         val proxy = ProtectedSocksProxy(protectSocket = { true })
         try {
