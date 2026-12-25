@@ -67,21 +67,23 @@ class AetherProcess(
     /** Stops the child gracefully first, then forcefully if it ignores the shutdown signal. */
     fun stop(timeoutMillis: Long = 2_000): Int? {
         require(timeoutMillis >= 0) { "timeoutMillis must be non-negative" }
-        val child = synchronized(lock) {
+        // Keep ownership locked until the old child is actually gone. Clearing process before
+        // shutdown completes would let a concurrent start launch a second child during teardown.
+        return synchronized(lock) {
+            val child = process ?: return@synchronized null
             stopping.set(true)
-            process.also { process = null }
-        } ?: return null
-
-        if (child.isAlive) {
-            child.destroy()
-            if (!child.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
-                child.destroyForcibly()
-                child.waitFor()
+            if (child.isAlive) {
+                child.destroy()
+                if (!child.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
+                    child.destroyForcibly()
+                    child.waitFor()
+                }
             }
+            process = null
+            outputThread?.join(500)
+            outputThread = null
+            child.exitValue()
         }
-        outputThread?.join(500)
-        outputThread = null
-        return child.exitValue()
     }
 
     override fun close() {
