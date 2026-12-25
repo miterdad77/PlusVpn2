@@ -214,6 +214,28 @@ void main() {
       }
     });
 
+    test('rejects blank and duplicate outbound tags', () {
+      for (final outbounds in [
+        [
+          {'type': 'vless', 'tag': '', 'server': 'x', 'server_port': 443,
+           'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},
+        ],
+        [
+          {'type': 'vless', 'tag': 'same', 'server': 'x', 'server_port': 443,
+           'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},
+          {'type': 'trojan', 'tag': 'same', 'server': 'y', 'server_port': 443,
+           'password': 'secret'},
+        ],
+      ]) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': outbounds,
+          }))),
+          throwsFormatException,
+        );
+      }
+    });
+
     test('rejects malformed outbound entries', () {
       expect(
         () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
