@@ -26,80 +26,7 @@ Map<String, Object?> _convertHysteria2Obfs(Map obfs) {
   return {'obfs': 'salamander', 'obfs-password': password};
 }
 
-/// Converts common sing-box outbound-only JSON files into a Clash-compatible
-/// proxy list. Unsupported outbounds are rejected instead of silently dropped.
-Uint8List convertSingBoxOutbounds(Uint8List bytes) {
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(utf8.decode(bytes));
-  } on FormatException {
-    return bytes;
-  }
-  if (decoded is! Map || decoded['outbounds'] is! List) return bytes;
-  // This converter only maps proxy outbounds. Reject full sing-box configs so
-  // routes, DNS, inbounds and experimental settings are never lost silently.
-  final unsupportedRootKeys = decoded.keys
-      .where((key) => key != 'outbounds')
-      .map((key) => key.toString())
-      .toList();
-  if (unsupportedRootKeys.isNotEmpty) {
-    throw FormatException(
-      'Full sing-box config is not supported yet; omitted settings: '
-      '${unsupportedRootKeys.join(', ')}',
-    );
-  }
-  final outbounds = decoded['outbounds'] as List;
-  final proxies = <Map<String, Object?>>[];
-  final tags = <String>{};
-  for (final (index, item) in outbounds.indexed) {
-    if (item is! Map || item['type'] is! String) {
-      throw FormatException('Invalid sing-box outbound at index $index');
-    }
-    final type = item['type'] as String;
-    final tag = item['tag'];
-    if (tag != null && (tag is! String || tag.trim().isEmpty)) {
-      throw FormatException('Invalid sing-box outbound tag at index $index');
-    }
-    if (tag is String && !tags.add(tag)) {
-      throw FormatException('Duplicate sing-box outbound tag: $tag');
-    }
-    final server = item['server'];
-    final serverPort = item['server_port'];
-    if (const {
-      'direct',
-      'block',
-      'dns',
-      'selector',
-      'urltest',
-    }.contains(type)) {
-      // These types have their own handling below and need no server endpoint.
-    } else if (server is! String ||
-        server.trim().isEmpty ||
-        serverPort is! int ||
-        serverPort < 1 ||
-        serverPort > 65535) {
-      throw FormatException(
-        'Invalid sing-box server/server_port for $type at index $index',
-      );
-    }
-    const supportedOutboundKeys = {
-      'type',
-      'tag',
-      'server',
-      'server_port',
-      'method',
-      'password',
-      'uuid',
-      'alter_id',
-      'security',
-      'flow',
-      'tls',
-      'transport',
-      'obfs',
-      'up_mbps',
-      'down_mbps',
-      'congestion_control',
-    };
+void _validateSingBoxOutboundKeys(Map item, String type) {
     final unsupportedOutboundKeys = item.keys
         .where((key) => !supportedOutboundKeys.contains(key))
         .map((key) => key.toString())
@@ -200,25 +127,8 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         '${incompatibleKeys.join(', ')}',
       );
     }
-    if (const {'selector', 'urltest'}.contains(type)) {
-      throw FormatException(
-        'sing-box outbound groups ($type) are not supported; '
-        'import individual proxy outbounds or a Clash profile',
-      );
-    }
-    if (const {'direct', 'block', 'dns'}.contains(type)) {
-      final extraKeys = item.keys
-          .where((key) => !const {'type', 'tag'}.contains(key))
-          .map((key) => key.toString())
-          .toList();
-      if (extraKeys.isNotEmpty) {
-        throw FormatException(
-          'Unsupported sing-box $type outbound settings: '
-          '${extraKeys.join(', ')}',
-        );
-      }
-      continue;
-    }
+}
+void _validateSingBoxOutboundFields(Map item, String type) {
     final requiredStringFields = switch (type) {
       'shadowsocks' => ['method', 'password'],
       'vmess' || 'vless' => ['uuid'],
@@ -263,61 +173,8 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         }
       }
     }
-    final proxyName =
-        item['tag']?.toString() ?? '${type}_${proxies.length + 1}';
-    if (proxies.any((proxy) => proxy['name'] == proxyName)) {
-      throw FormatException('Duplicate generated Clash proxy name: $proxyName');
-    }
-    final node = <String, Object?>{
-      'name': proxyName,
-      'server': item['server'],
-      'port': item['server_port'],
-    };
-    switch (type) {
-      case 'shadowsocks':
-        node.addAll({
-          'type': 'ss',
-          'cipher': item['method'],
-          'password': item['password'],
-        });
-      case 'vmess':
-        node.addAll({
-          'type': 'vmess',
-          'uuid': item['uuid'],
-          'alterId': item['alter_id'] ?? 0,
-          'cipher': item['security'] ?? 'auto',
-        });
-      case 'vless':
-        node.addAll({
-          'type': 'vless',
-          'uuid': item['uuid'],
-          if (item['flow'] != null) 'flow': item['flow'],
-        });
-      case 'trojan':
-        node.addAll({'type': 'trojan', 'password': item['password']});
-      case 'hysteria2':
-        node.addAll({
-          'type': 'hysteria2',
-          'password': item['password'],
-          if (item['obfs'] is Map)
-            ..._convertHysteria2Obfs(item['obfs'] as Map),
-          if (item['up_mbps'] != null) 'up': '${item['up_mbps']} Mbps',
-          if (item['down_mbps'] != null) 'down': '${item['down_mbps']} Mbps',
-        });
-      case 'tuic':
-        node.addAll({
-          'type': 'tuic',
-          'uuid': item['uuid'],
-          'password': item['password'],
-          if (item['congestion_control'] != null)
-            'congestion-control': item['congestion_control'],
-        });
-      default:
-        throw FormatException('Unsupported sing-box outbound: $type');
-    }
-    if (node.values.any((value) => value == null)) {
-      throw FormatException('Incomplete sing-box outbound: $type');
-    }
+}
+void _applySingBoxTls(Map item, String type, Map<String, Object?> node) {
     final tls = item['tls'];
     if (const {'hysteria2', 'tuic'}.contains(type) &&
         (tls is! Map || tls['enabled'] != true)) {
@@ -422,6 +279,8 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         };
       }
     }
+}
+void _applySingBoxTransport(Map item, String type, Map<String, Object?> node) {
     final transport = item['transport'];
     if (transport != null && transport is! Map) {
       throw FormatException('Invalid sing-box transport settings for $type');
@@ -501,6 +360,160 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
           );
       }
     }
+}
+
+/// Converts common sing-box outbound-only JSON files into a Clash-compatible
+/// proxy list. Unsupported outbounds are rejected instead of silently dropped.
+Uint8List convertSingBoxOutbounds(Uint8List bytes) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(utf8.decode(bytes));
+  } on FormatException {
+    return bytes;
+  }
+  if (decoded is! Map || decoded['outbounds'] is! List) return bytes;
+  // This converter only maps proxy outbounds. Reject full sing-box configs so
+  // routes, DNS, inbounds and experimental settings are never lost silently.
+  final unsupportedRootKeys = decoded.keys
+      .where((key) => key != 'outbounds')
+      .map((key) => key.toString())
+      .toList();
+  if (unsupportedRootKeys.isNotEmpty) {
+    throw FormatException(
+      'Full sing-box config is not supported yet; omitted settings: '
+      '${unsupportedRootKeys.join(', ')}',
+    );
+  }
+  final outbounds = decoded['outbounds'] as List;
+  final proxies = <Map<String, Object?>>[];
+  final tags = <String>{};
+  for (final (index, item) in outbounds.indexed) {
+    if (item is! Map || item['type'] is! String) {
+      throw FormatException('Invalid sing-box outbound at index $index');
+    }
+    final type = item['type'] as String;
+    final tag = item['tag'];
+    if (tag != null && (tag is! String || tag.trim().isEmpty)) {
+      throw FormatException('Invalid sing-box outbound tag at index $index');
+    }
+    if (tag is String && !tags.add(tag)) {
+      throw FormatException('Duplicate sing-box outbound tag: $tag');
+    }
+    final server = item['server'];
+    final serverPort = item['server_port'];
+    if (const {
+      'direct',
+      'block',
+      'dns',
+      'selector',
+      'urltest',
+    }.contains(type)) {
+      // These types have their own handling below and need no server endpoint.
+    } else if (server is! String ||
+        server.trim().isEmpty ||
+        serverPort is! int ||
+        serverPort < 1 ||
+        serverPort > 65535) {
+      throw FormatException(
+        'Invalid sing-box server/server_port for $type at index $index',
+      );
+    }
+    const supportedOutboundKeys = {
+      'type',
+      'tag',
+      'server',
+      'server_port',
+      'method',
+      'password',
+      'uuid',
+      'alter_id',
+      'security',
+      'flow',
+      'tls',
+      'transport',
+      'obfs',
+      'up_mbps',
+      'down_mbps',
+      'congestion_control',
+    };
+    _validateSingBoxOutboundKeys(item, type);
+    if (const {'selector', 'urltest'}.contains(type)) {
+      throw FormatException(
+        'sing-box outbound groups ($type) are not supported; '
+        'import individual proxy outbounds or a Clash profile',
+      );
+    }
+    if (const {'direct', 'block', 'dns'}.contains(type)) {
+      final extraKeys = item.keys
+          .where((key) => !const {'type', 'tag'}.contains(key))
+          .map((key) => key.toString())
+          .toList();
+      if (extraKeys.isNotEmpty) {
+        throw FormatException(
+          'Unsupported sing-box $type outbound settings: '
+          '${extraKeys.join(', ')}',
+        );
+      }
+      continue;
+    }
+    _validateSingBoxOutboundFields(item, type);
+    final proxyName =
+        item['tag']?.toString() ?? '${type}_${proxies.length + 1}';
+    if (proxies.any((proxy) => proxy['name'] == proxyName)) {
+      throw FormatException('Duplicate generated Clash proxy name: $proxyName');
+    }
+    final node = <String, Object?>{
+      'name': proxyName,
+      'server': item['server'],
+      'port': item['server_port'],
+    };
+    switch (type) {
+      case 'shadowsocks':
+        node.addAll({
+          'type': 'ss',
+          'cipher': item['method'],
+          'password': item['password'],
+        });
+      case 'vmess':
+        node.addAll({
+          'type': 'vmess',
+          'uuid': item['uuid'],
+          'alterId': item['alter_id'] ?? 0,
+          'cipher': item['security'] ?? 'auto',
+        });
+      case 'vless':
+        node.addAll({
+          'type': 'vless',
+          'uuid': item['uuid'],
+          if (item['flow'] != null) 'flow': item['flow'],
+        });
+      case 'trojan':
+        node.addAll({'type': 'trojan', 'password': item['password']});
+      case 'hysteria2':
+        node.addAll({
+          'type': 'hysteria2',
+          'password': item['password'],
+          if (item['obfs'] is Map)
+            ..._convertHysteria2Obfs(item['obfs'] as Map),
+          if (item['up_mbps'] != null) 'up': '${item['up_mbps']} Mbps',
+          if (item['down_mbps'] != null) 'down': '${item['down_mbps']} Mbps',
+        });
+      case 'tuic':
+        node.addAll({
+          'type': 'tuic',
+          'uuid': item['uuid'],
+          'password': item['password'],
+          if (item['congestion_control'] != null)
+            'congestion-control': item['congestion_control'],
+        });
+      default:
+        throw FormatException('Unsupported sing-box outbound: $type');
+    }
+    if (node.values.any((value) => value == null)) {
+      throw FormatException('Incomplete sing-box outbound: $type');
+    }
+    _applySingBoxTls(item, type, node);
+    _applySingBoxTransport(item, type, node);
     proxies.add(node);
   }
   if (proxies.isEmpty)
