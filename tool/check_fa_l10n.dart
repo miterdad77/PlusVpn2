@@ -37,6 +37,7 @@ void main() {
   final placeholderIssues = <String>[];
   final metadataIssues = <String>[];
   final missingPersianScript = <String>[];
+  final localeIssues = <String>[];
 
   for (final entry in template.entries) {
     final key = entry.key;
@@ -82,8 +83,17 @@ void main() {
     }
   }
 
+  if (persian['@@locale'] != 'fa') {
+    localeIssues.add('@@locale must be fa');
+  }
+
   final extra = persian.keys
       .where((key) => !key.startsWith('@') && !template.containsKey(key))
+      .toList();
+  final extraMetadata = persian.keys
+      .where((key) => key.startsWith('@') &&
+          key != '@@locale' &&
+          !template.containsKey(key))
       .toList();
 
   void report(String title, List<String> values) {
@@ -98,6 +108,8 @@ void main() {
   report('Entries without Persian script', missingPersianScript);
   report('Placeholder/type mismatches', placeholderIssues);
   report('Missing or changed placeholder metadata', metadataIssues);
+  report('Unexpected metadata keys', extraMetadata);
+  report('Locale declaration issues', localeIssues);
   report('Keys absent from English template', extra);
 
   if (missing.isNotEmpty ||
@@ -105,6 +117,8 @@ void main() {
       missingPersianScript.isNotEmpty ||
       placeholderIssues.isNotEmpty ||
       metadataIssues.isNotEmpty ||
+      extraMetadata.isNotEmpty ||
+      localeIssues.isNotEmpty ||
       extra.isNotEmpty) {
     stderr.writeln('Persian localization is not ready for release.');
     exitCode = 1;
