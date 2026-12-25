@@ -401,7 +401,7 @@ jobs:
           lines = [line for line in lines if "RUSTSEC-2026-0173" not in line]
           lines = [line for line in lines if "basic-toml and proc-macro-error2" not in line and "i18n-embed-fl); neither is linked" not in line]
           lines.insert(lines.index('[advisories]') + 1, '  # basic-toml remains compile-time only; proc-macro-error2 is pruned above when absent.')
-          path.write_text("\\n".join(lines) + "\\n")
+          path.write_text("\n".join(lines) + "\n")
           PY
           fi
 
