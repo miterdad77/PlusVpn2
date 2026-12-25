@@ -52,9 +52,20 @@ class ProtectedSocksProxyTest {
                 val output = client.getOutputStream()
                 val input = DataInputStream(client.getInputStream())
 
-                output.write(byteArrayOf(5, 1, 0))
+                output.write(byteArrayOf(5, 1, 2))
                 output.flush()
-                assertArrayEquals(byteArrayOf(5, 0), ByteArray(2).also(input::readFully))
+                assertArrayEquals(byteArrayOf(5, 2), ByteArray(2).also { input.readFully(it) })
+
+                val authUser = proxy.upstreamUrl.substringAfter("://").substringBefore(':')
+                val authPassword = proxy.upstreamUrl.substringAfter(':').substringBefore('@')
+                val userBytes = authUser.toByteArray(Charsets.US_ASCII)
+                val passwordBytes = authPassword.toByteArray(Charsets.US_ASCII)
+                output.write(byteArrayOf(1, userBytes.size.toByte()))
+                output.write(userBytes)
+                output.write(passwordBytes.size)
+                output.write(passwordBytes)
+                output.flush()
+                assertArrayEquals(byteArrayOf(1, 0), ByteArray(2).also { input.readFully(it) })
 
                 val domain = "localhost".toByteArray(Charsets.US_ASCII)
                 output.write(byteArrayOf(5, 1, 0, 3, domain.size.toByte()))
@@ -63,7 +74,7 @@ class ProtectedSocksProxyTest {
                 output.write(target.localPort and 0xff)
                 output.flush()
 
-                val reply = ByteArray(10).also(input::readFully)
+                val reply = ByteArray(10).also { input.readFully(it) }
                 assertEquals("SOCKS CONNECT should succeed", 0, reply[1].toInt())
                 output.write("hello".toByteArray(Charsets.US_ASCII))
                 output.flush()
@@ -95,11 +106,45 @@ class ProtectedSocksProxyTest {
                 val output = client.getOutputStream()
                 output.write(byteArrayOf(5, 1, 0))
                 output.flush()
-                assertArrayEquals(byteArrayOf(5, 0), ByteArray(2).also(input::readFully))
+                assertArrayEquals(byteArrayOf(5, 2), ByteArray(2).also { input.readFully(it) })
+                val userBytes = "wrong".toByteArray(Charsets.US_ASCII)
+                output.write(byteArrayOf(1, userBytes.size.toByte()))
+                output.write(userBytes)
+                output.write(byteArrayOf(1, 0))
+                output.flush()
+                assertArrayEquals(byteArrayOf(1, 1), ByteArray(2).also { input.readFully(it) })
+            }
+        } finally {
+            proxy.close()
+        }
+    }
+
+    @Test
+    fun refusesUdpAssociateBecauseTheBridgeIsTcpOnly() {
+        val proxy = ProtectedSocksProxy(protectSocket = { true })
+        try {
+            val loopback = InetAddress.getByName("127.0.0.1")
+            Socket(loopback, proxy.start()).use { client ->
+                client.soTimeout = 2_000
+                val input = DataInputStream(client.getInputStream())
+                val output = client.getOutputStream()
+                output.write(byteArrayOf(5, 1, 2))
+                output.flush()
+                assertArrayEquals(byteArrayOf(5, 2), ByteArray(2).also { input.readFully(it) })
+                val userBytes = proxy.upstreamUrl.substringAfter("://").substringBefore(':')
+                    .toByteArray(Charsets.US_ASCII)
+                val passwordBytes = proxy.upstreamUrl.substringAfter(':').substringBefore('@')
+                    .toByteArray(Charsets.US_ASCII)
+                output.write(byteArrayOf(1, userBytes.size.toByte()))
+                output.write(userBytes)
+                output.write(passwordBytes.size)
+                output.write(passwordBytes)
+                output.flush()
+                assertArrayEquals(byteArrayOf(1, 0), ByteArray(2).also { input.readFully(it) })
 
                 output.write(byteArrayOf(5, 3, 0, 1, 0, 0, 0, 0, 0, 0))
                 output.flush()
-                val reply = ByteArray(10).also(input::readFully)
+                val reply = ByteArray(10).also { input.readFully(it) }
                 assertEquals("UDP ASSOCIATE must be explicitly rejected", 7, reply[1].toInt())
             }
         } finally {
