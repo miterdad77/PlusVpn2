@@ -205,6 +205,12 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         throw FormatException('Invalid sing-box Reality settings for $type');
       }
       if (reality is Map) {
+        if (reality['enabled'] == true && tls['enabled'] != true) {
+          throw const FormatException('sing-box Reality requires TLS to be enabled');
+        }
+        if (reality['enabled'] == true && reality['public_key'] is! String) {
+          throw const FormatException('Incomplete sing-box Reality TLS: public_key');
+        }
         if (reality['enabled'] != null && reality['enabled'] is! bool) {
           throw FormatException('Invalid sing-box Reality enabled flag for $type');
         }
@@ -252,11 +258,21 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       if (transport['headers'] != null && transport['headers'] is! Map) {
         throw FormatException('Invalid sing-box WebSocket headers for $type');
       }
+      if (transport['headers'] is Map &&
+          (transport['headers'] as Map).entries.any(
+            (entry) => entry.key is! String || entry.value is! String,
+          )) {
+        throw FormatException('Invalid sing-box WebSocket header values for $type');
+      }
       if (transport['service_name'] != null && transport['service_name'] is! String) {
         throw FormatException('Invalid sing-box gRPC service_name for $type');
       }
       if (transport['host'] != null && transport['host'] is! List) {
         throw FormatException('Invalid sing-box HTTP transport host for $type');
+      }
+      if (transport['host'] is List &&
+          (transport['host'] as List).any((host) => host is! String)) {
+        throw FormatException('Invalid sing-box HTTP transport host entries for $type');
       }
       final transportType = transport['type'];
       final supportedTransportKeys = switch (transportType) {
