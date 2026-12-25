@@ -128,6 +128,20 @@ void main() {
       }
     });
 
+    test('rejects unsupported outbound settings instead of dropping them', () {
+      expect(
+        () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+          'outbounds': [
+            {'type': 'vless', 'tag': 'node', 'server': 'x', 'server_port': 443,
+             'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+             'multiplex': {'enabled': true}},
+          ],
+        }))),
+        throwsA(isA<FormatException>().having(
+          (error) => error.message, 'message', contains('multiplex'))),
+      );
+    });
+
     test('rejects malformed outbound entries', () {
       expect(
         () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
