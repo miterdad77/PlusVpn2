@@ -32,6 +32,21 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       throw FormatException('Invalid sing-box outbound at index $index');
     }
     final type = item['type'] as String;
+    const supportedOutboundKeys = {
+      'type', 'tag', 'server', 'server_port', 'method', 'password', 'uuid',
+      'alter_id', 'security', 'flow', 'tls', 'transport', 'obfs', 'up_mbps',
+      'down_mbps', 'congestion_control',
+    };
+    final unsupportedOutboundKeys = item.keys
+        .where((key) => !supportedOutboundKeys.contains(key))
+        .map((key) => key.toString())
+        .toList();
+    if (unsupportedOutboundKeys.isNotEmpty) {
+      throw FormatException(
+        'Unsupported sing-box outbound settings for $type: '
+        '${unsupportedOutboundKeys.join(', ')}',
+      );
+    }
     if (const {'selector', 'urltest'}.contains(type)) {
       throw FormatException(
         'sing-box outbound groups ($type) are not supported; '
@@ -89,6 +104,25 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       throw FormatException('Incomplete sing-box outbound: $type');
     }
     final tls = item['tls'];
+    if (tls is Map) {
+      final unsupportedTlsKeys = tls.keys
+          .where((key) => !const {'enabled', 'server_name', 'insecure', 'reality'}.contains(key))
+          .map((key) => key.toString())
+          .toList();
+      if (unsupportedTlsKeys.isNotEmpty) {
+        throw FormatException('Unsupported sing-box TLS settings: ${unsupportedTlsKeys.join(', ')}');
+      }
+      final reality = tls['reality'];
+      if (reality is Map) {
+        final unsupportedRealityKeys = reality.keys
+            .where((key) => !const {'enabled', 'public_key', 'short_id'}.contains(key))
+            .map((key) => key.toString())
+            .toList();
+        if (unsupportedRealityKeys.isNotEmpty) {
+          throw FormatException('Unsupported sing-box Reality settings: ${unsupportedRealityKeys.join(', ')}');
+        }
+      }
+    }
     if (tls is Map && tls['enabled'] == true) {
       node['tls'] = true;
       if (tls['server_name'] != null) node['servername'] = tls['server_name'];
@@ -106,6 +140,22 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     }
     final transport = item['transport'];
     if (transport is Map) {
+      final transportType = transport['type'];
+      final supportedTransportKeys = switch (transportType) {
+        'ws' => {'type', 'path', 'headers'},
+        'grpc' => {'type', 'service_name'},
+        'http' => {'type', 'path', 'host'},
+        _ => {'type'},
+      };
+      final unsupportedTransportKeys = transport.keys
+          .where((key) => !supportedTransportKeys.contains(key))
+          .map((key) => key.toString())
+          .toList();
+      if (unsupportedTransportKeys.isNotEmpty) {
+        throw FormatException(
+          'Unsupported sing-box transport settings: ${unsupportedTransportKeys.join(', ')}',
+        );
+      }
       switch (transport['type']) {
         case 'ws':
           node['network'] = 'ws';
