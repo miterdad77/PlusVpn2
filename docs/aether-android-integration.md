@@ -49,7 +49,7 @@ This is a dependency-ordered checklist. Keep the feature in an experimental/not-
 
 ## Current test boundary
 
-The current AetherProcessTest.kt tests process ownership/output/stop using /bin/sh; it does not test the actual Aether binary, SOCKS readiness, Android network protection, VPN routing, or Internet connectivity. VpnService.kt and ManagedRuns.kt currently own the app's existing VPN/TUN lifecycle and are not yet wired to Aether lifecycle/readiness. The Android ABI build script and process owner are groundwork, not a finished user-facing feature.
+The current AetherProcessTest.kt tests process ownership/output/stop and restart after an unexpected child exit using /bin/sh. AetherProcess now reaps the previous process and output-reader bookkeeping before a replacement start. These are process-wrapper tests only: they do not test the actual Aether binary, SOCKS readiness, Android network protection, VPN routing, or Internet connectivity. VpnService.kt and ManagedRuns.kt currently own the app's existing VPN/TUN lifecycle and are not yet wired to Aether lifecycle/readiness. The Android ABI build script and process owner are groundwork, not a finished user-facing feature.
 
 ## Build the Android executable
 
