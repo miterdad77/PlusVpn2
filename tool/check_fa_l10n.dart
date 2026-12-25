@@ -19,7 +19,12 @@ void main() {
   final missing = <String>[];
   final englishLeaks = <String>[];
   // Technical names and format-only labels intentionally stay unchanged.
-  const unchangedTechnicalLabels = {'tun', 'tailscale', 'actionTun', 'connectionRuleIndex'};
+  const unchangedTechnicalLabels = {
+    'tun',
+    'tailscale',
+    'actionTun',
+    'connectionRuleIndex',
+  };
   final placeholderIssues = <String>[];
 
   for (final entry in template.entries) {
