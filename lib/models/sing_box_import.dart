@@ -205,6 +205,9 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         throw FormatException('Unsupported sing-box TLS settings: ${unsupportedTlsKeys.join(', ')}');
       }
       final reality = tls['reality'];
+      if (reality != null && type != 'vless') {
+        throw FormatException('sing-box Reality TLS is only mapped for VLESS, not $type');
+      }
       if (reality != null && reality is! Map) {
         throw FormatException('Invalid sing-box Reality settings for $type');
       }
@@ -253,6 +256,9 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       throw FormatException('Invalid sing-box transport settings for $type');
     }
     if (transport is Map) {
+      if (!const {'vmess', 'vless', 'trojan'}.contains(type)) {
+        throw FormatException('sing-box transport is not supported for $type');
+      }
       if (transport['type'] is! String) {
         throw FormatException('Missing sing-box transport type for $type');
       }
