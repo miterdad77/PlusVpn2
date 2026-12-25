@@ -134,6 +134,12 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       if (tls['enabled'] != null && tls['enabled'] is! bool) {
         throw FormatException('Invalid sing-box TLS enabled flag for $type');
       }
+      if (tls['server_name'] != null && tls['server_name'] is! String) {
+        throw FormatException('Invalid sing-box TLS server_name for $type');
+      }
+      if (tls['insecure'] != null && tls['insecure'] is! bool) {
+        throw FormatException('Invalid sing-box TLS insecure flag for $type');
+      }
       final unsupportedTlsKeys = tls.keys
           .where((key) => !const {'enabled', 'server_name', 'insecure', 'reality'}.contains(key))
           .map((key) => key.toString())
@@ -146,6 +152,15 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         throw FormatException('Invalid sing-box Reality settings for $type');
       }
       if (reality is Map) {
+        if (reality['enabled'] != null && reality['enabled'] is! bool) {
+          throw FormatException('Invalid sing-box Reality enabled flag for $type');
+        }
+        if (reality['public_key'] != null && reality['public_key'] is! String) {
+          throw FormatException('Invalid sing-box Reality public_key for $type');
+        }
+        if (reality['short_id'] != null && reality['short_id'] is! String) {
+          throw FormatException('Invalid sing-box Reality short_id for $type');
+        }
         final unsupportedRealityKeys = reality.keys
             .where((key) => !const {'enabled', 'public_key', 'short_id'}.contains(key))
             .map((key) => key.toString())
@@ -177,6 +192,18 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     if (transport is Map) {
       if (transport['type'] is! String) {
         throw FormatException('Missing sing-box transport type for $type');
+      }
+      if (transport['path'] != null && transport['path'] is! String) {
+        throw FormatException('Invalid sing-box transport path for $type');
+      }
+      if (transport['headers'] != null && transport['headers'] is! Map) {
+        throw FormatException('Invalid sing-box WebSocket headers for $type');
+      }
+      if (transport['service_name'] != null && transport['service_name'] is! String) {
+        throw FormatException('Invalid sing-box gRPC service_name for $type');
+      }
+      if (transport['host'] != null && transport['host'] is! List) {
+        throw FormatException('Invalid sing-box HTTP transport host for $type');
       }
       final transportType = transport['type'];
       final supportedTransportKeys = switch (transportType) {
