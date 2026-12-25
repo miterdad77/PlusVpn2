@@ -519,7 +519,8 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     _applySingBoxTransport(item, type, node);
     proxies.add(node);
   }
-  if (proxies.isEmpty)
+  if (proxies.isEmpty) {
     throw const FormatException('No supported sing-box outbounds found');
+  }
   return Uint8List.fromList(utf8.encode(jsonEncode({'proxies': proxies})));
 }
