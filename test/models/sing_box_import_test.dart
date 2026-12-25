@@ -606,7 +606,7 @@ void main() {
                 },
                 {
                   'type': 'trojan',
-                  'tag': 'trojan_2',
+                  'tag': 'vless_1',
                   'server': 'y',
                   'server_port': 443,
                   'password': 'secret',
