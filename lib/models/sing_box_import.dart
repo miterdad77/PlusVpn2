@@ -13,6 +13,18 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     return bytes;
   }
   if (decoded is! Map || decoded['outbounds'] is! List) return bytes;
+  // This converter only maps proxy outbounds. Reject full sing-box configs so
+  // routes, DNS, inbounds and experimental settings are never lost silently.
+  final unsupportedRootKeys = decoded.keys
+      .where((key) => key != 'outbounds' && key != 'log')
+      .map((key) => key.toString())
+      .toList();
+  if (unsupportedRootKeys.isNotEmpty) {
+    throw FormatException(
+      'Full sing-box config is not supported yet; omitted settings: '
+      '${unsupportedRootKeys.join(', ')}',
+    );
+  }
   final outbounds = decoded['outbounds'] as List;
   final proxies = <Map<String, Object?>>[];
   for (final item in outbounds) {
@@ -76,8 +88,11 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       if (tls['insecure'] == true) node['skip-cert-verify'] = true;
       final reality = tls['reality'];
       if (reality is Map && reality['enabled'] == true) {
+        if (reality['public_key'] == null) {
+          throw const FormatException('Incomplete sing-box Reality TLS: public_key');
+        }
         node['reality-opts'] = {
-          if (reality['public_key'] != null) 'public-key': reality['public_key'],
+          'public-key': reality['public_key'],
           if (reality['short_id'] != null) 'short-id': reality['short_id'],
         };
       }
@@ -103,6 +118,10 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
             if (transport['path'] != null) 'path': [transport['path']],
             if (transport['host'] is List) 'host': transport['host'],
           };
+        default:
+          throw FormatException(
+            'Unsupported sing-box transport: ${transport['type']}',
+          );
       }
     }
     proxies.add(node);
