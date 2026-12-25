@@ -13,9 +13,9 @@ void main() {
   }
 
   final template =
-      jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
+    jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
   final persian =
-      jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
+    jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
   final missing = <String>[];
   final englishLeaks = <String>[];
   // Technical names and format-only labels intentionally stay unchanged.
@@ -91,9 +91,8 @@ void main() {
       .where((key) => !key.startsWith('@') && !template.containsKey(key))
       .toList();
   final extraMetadata = persian.keys
-      .where((key) => key.startsWith('@') &&
-          key != '@@locale' &&
-          !template.containsKey(key))
+      .where((key) =>
+          key.startsWith('@') && key != '@@locale' && !template.containsKey(key))
       .toList();
 
   void report(String title, List<String> values) {
