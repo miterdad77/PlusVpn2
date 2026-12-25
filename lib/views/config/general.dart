@@ -270,7 +270,7 @@ class GeneralView extends ConsumerWidget {
         title: (l) => l.language,
         options: const <String?>[null, 'en', 'fa'],
         textBuilder: (value) => switch (value) {
-          null => 'System default',
+          null => appLocalizations.auto,
           'en' => 'English',
           'fa' => 'فارسی',
           _ => value,
