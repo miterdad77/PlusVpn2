@@ -93,6 +93,9 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
         throw FormatException('Missing or invalid sing-box $field for $type');
       }
     }
+    if (type == 'hysteria2' && item['obfs'] != null && item['obfs'] is! Map) {
+      throw const FormatException('Invalid sing-box Hysteria2 obfuscation settings');
+    }
     final node = <String, Object?>{
       'name': item['tag']?.toString() ?? '${type}_${proxies.length + 1}',
       'server': item['server'],
