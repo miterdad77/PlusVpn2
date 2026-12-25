@@ -2,6 +2,9 @@ package com.follow.clash.service.aether
 
 import java.io.File
 import java.nio.file.Files
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.After
@@ -55,6 +58,51 @@ class AetherProcessTest {
             workingDirectory = workDir,
             arguments = listOf("-c", "exit 0"),
         )
+    }
+
+
+    @Test
+    fun reportsReadyWhenTheLocalListenerAcceptsConnections() {
+        runner = AetherProcess()
+        val workDir = Files.createTempDirectory("aether-process-test").toFile()
+        val listener = ServerSocket().apply {
+            bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0))
+        }
+        try {
+            runner!!.start(
+                executable = File("/bin/sh"),
+                workingDirectory = workDir,
+                arguments = listOf("-c", "sleep 5"),
+            )
+            assertTrue(
+                "local listener was not detected",
+                runner!!.awaitListenerReady(
+                    host = InetAddress.getLoopbackAddress().hostAddress,
+                    port = listener.localPort,
+                    timeoutMillis = 1_000,
+                ),
+            )
+        } finally {
+            listener.close()
+            workDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun listenerReadinessFailsWhenTheChildExitsBeforeBinding() {
+        runner = AetherProcess()
+        val workDir = Files.createTempDirectory("aether-process-test").toFile()
+        val unusedPort = ServerSocket(0).use { it.localPort }
+        runner!!.start(
+            executable = File("/bin/sh"),
+            workingDirectory = workDir,
+            arguments = listOf("-c", "exit 7"),
+        )
+        assertFalse(
+            "readiness must fail when the owned process has exited",
+            runner!!.awaitListenerReady(port = unusedPort, timeoutMillis = 1_000),
+        )
+        workDir.deleteRecursively()
     }
 
     @Test
