@@ -6,3 +6,8 @@
 	path = concord
 	url = git@github.com:concord-net/concord.git
 	branch = main
+
+[submodule "aether"]
+	path = aether
+	url = https://github.com/patterniha/Aether.git
+	branch = main
