@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 internal class ProtectedSocksProxy(
     private val protectSocket: (Socket) -> Boolean,
-    private val resolveHost: (String) -> Array<InetAddress> = InetAddress::getAllByName,
+    private val resolveHost: (String) -> Array<InetAddress>,
     private val onFailure: (Throwable) -> Unit = {},
 ) : AutoCloseable {
     private val running = AtomicBoolean(false)
