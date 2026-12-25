@@ -116,6 +116,7 @@ void main() {
         {'type': 'unknown', 'password': 'secret'},
         {'type': 'salamander'},
         {'type': 'salamander', 'password': ''},
+        {'type': 'salamander', 'password': 'secret', 'extra': true},
       ]) {
         expect(
           () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
