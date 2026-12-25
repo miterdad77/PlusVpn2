@@ -53,12 +53,17 @@ void main() {
           !unchangedTechnicalLabels.contains(key)) {
         englishLeaks.add(key);
       }
+      if (RegExp(r'[A-Za-z]{3,}').hasMatch(translated) &&
+          !RegExp(r'[\\u0600-\\u06FF]').hasMatch(translated) &&
+          !unchangedTechnicalLabels.contains(key)) {
+        missingPersianScript.add(key);
+      }
       final sourcePlaceholders = RegExp(
-        r'\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\}',
-      ).allMatches(source).map((match) => match.group(0)).toSet();
+        r'\\{([a-zA-Z][a-zA-Z0-9_]*)',
+      ).allMatches(source).map((match) => match.group(1)).toSet();
       final translatedPlaceholders = RegExp(
-        r'\{[a-zA-Z][a-zA-Z0-9_]*(?:,[^{}]*)?\}',
-      ).allMatches(translated).map((match) => match.group(0)).toSet();
+        r'\\{([a-zA-Z][a-zA-Z0-9_]*)',
+      ).allMatches(translated).map((match) => match.group(1)).toSet();
       if (!sourcePlaceholders.containsAll(translatedPlaceholders) ||
           !translatedPlaceholders.containsAll(sourcePlaceholders)) {
         placeholderIssues.add(key);
