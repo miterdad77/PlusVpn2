@@ -18,6 +18,8 @@ void main() {
       jsonDecode(persianFile.readAsStringSync()) as Map<String, dynamic>;
   final missing = <String>[];
   final englishLeaks = <String>[];
+  // Technical names and format-only labels intentionally stay unchanged.
+  const unchangedTechnicalLabels = {'tun', 'tailscale', 'actionTun', 'connectionRuleIndex'};
   final placeholderIssues = <String>[];
 
   for (final entry in template.entries) {
@@ -30,7 +32,9 @@ void main() {
     }
     final translated = persian[key];
     if (source is String && translated is String) {
-      if (source.trim().isNotEmpty && source == translated) {
+      if (source.trim().isNotEmpty &&
+          source == translated &&
+          !unchangedTechnicalLabels.contains(key)) {
         englishLeaks.add(key);
       }
       final sourcePlaceholders = RegExp(
