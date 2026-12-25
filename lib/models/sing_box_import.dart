@@ -3,6 +3,16 @@ import 'dart:typed_data';
 
 
 Map<String, Object?> _convertHysteria2Obfs(Map obfs) {
+  final unsupportedKeys = obfs.keys
+      .where((key) => !const {'type', 'password'}.contains(key))
+      .map((key) => key.toString())
+      .toList();
+  if (unsupportedKeys.isNotEmpty) {
+    throw FormatException(
+      'Unsupported sing-box Hysteria2 obfuscation settings: '
+      '${unsupportedKeys.join(', ')}',
+    );
+  }
   if (obfs['type'] != 'salamander') {
     throw FormatException(
       'Unsupported sing-box Hysteria2 obfuscation: ${obfs['type']}',
