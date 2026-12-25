@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:yaml/yaml.dart';
 import 'package:yaml/yaml.dart' as yaml;
 
 /// Converts common sing-box outbound-only JSON files into a Clash-compatible
