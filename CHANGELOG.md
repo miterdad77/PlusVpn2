@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**Tests**
+
+- **profiles** Expand sing-box outbound import coverage for TLS, Reality, transport settings, and protocol-specific validation to prevent silently dropping unsupported configuration.
+
 **Security**
 
 - **concord** Upgrade the embedded QuickJS script engine to `rquickjs 0.15.0`, which includes upstream memory-safety fixes for RUSTSEC-2026-0709 and regression tests for the affected JavaScript behaviors.
