@@ -59,14 +59,12 @@ void main() {
           !unchangedTechnicalLabels.contains(key)) {
         missingPersianScript.add(key);
       }
-      final sourcePlaceholders = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)')
-          .allMatches(source)
-          .map((match) => match.group(1))
-          .toSet();
-      final translatedPlaceholders = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)')
-          .allMatches(translated)
-          .map((match) => match.group(1))
-          .toSet();
+      final sourcePlaceholders = RegExp(
+        r'\{([a-zA-Z][a-zA-Z0-9_]*)',
+      ).allMatches(source).map((match) => match.group(1)).toSet();
+      final translatedPlaceholders = RegExp(
+        r'\{([a-zA-Z][a-zA-Z0-9_]*)',
+      ).allMatches(translated).map((match) => match.group(1)).toSet();
       if (!sourcePlaceholders.containsAll(translatedPlaceholders) ||
           !translatedPlaceholders.containsAll(sourcePlaceholders)) {
         placeholderIssues.add(key);
