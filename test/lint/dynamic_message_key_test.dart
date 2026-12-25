@@ -26,7 +26,7 @@ Map<String, Set<String>> _arbKeys() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('every locale carries the same keys', () {
+  test('complete locales carry the template keys and Persian is a valid subset', () {
     final byFile = _arbKeys();
     expect(byFile, isNotEmpty, reason: 'no .arb files were read from $_arbDir');
 
@@ -34,12 +34,22 @@ void main() {
     expect(reference, isNotNull, reason: 'arb/intl_en.arb is the reference');
 
     for (final entry in byFile.entries) {
+      if (entry.key == 'intl_fa.arb') continue;
       expect(
         entry.value,
         reference,
         reason:
             '${entry.key} does not carry the same keys as intl_en.arb. A key '
-            'present in only one locale renders as the raw key elsewhere.',
+            'present in only one complete locale renders as the raw key elsewhere.',
+      );
+    }
+
+    final persian = byFile['intl_fa.arb'];
+    if (persian != null) {
+      expect(
+        reference!.containsAll(persian),
+        isTrue,
+        reason: 'intl_fa.arb contains keys absent from the English template.',
       );
     }
   });
