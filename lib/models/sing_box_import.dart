@@ -27,12 +27,18 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
   }
   final outbounds = decoded['outbounds'] as List;
   final proxies = <Map<String, Object?>>[];
-  for (final item in outbounds) {
-    if (item is! Map || item['type'] is! String) continue;
-    final type = item['type'] as String;
-    if (const {'direct', 'block', 'dns', 'selector', 'urltest'}.contains(type)) {
-      continue;
+  for (final (index, item) in outbounds.indexed) {
+    if (item is! Map || item['type'] is! String) {
+      throw FormatException('Invalid sing-box outbound at index $index');
     }
+    final type = item['type'] as String;
+    if (const {'selector', 'urltest'}.contains(type)) {
+      throw FormatException(
+        'sing-box outbound groups ($type) are not supported; '
+        'import individual proxy outbounds or a Clash profile',
+      );
+    }
+    if (const {'direct', 'block', 'dns'}.contains(type)) continue;
     final node = <String, Object?>{
       'name': item['tag']?.toString() ?? '${type}_${proxies.length + 1}',
       'server': item['server'],
