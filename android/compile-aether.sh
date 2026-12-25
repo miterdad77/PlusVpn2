@@ -6,7 +6,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 CORE_DIR="${REPO_ROOT}/aether/aether"
 OUT_DIR="${SCRIPT_DIR}/app/src/main/jniLibs"
 API_LEVEL=29
-ABIS=(armeabi-v7a arm64-v8a x86_64)
+read -r -a ABIS <<< "${AETHER_ABIS:-armeabi-v7a arm64-v8a x86_64}"
 
 if [[ -z "${ANDROID_NDK_HOME:-}" ]]; then
   echo "ANDROID_NDK_HOME must point to an installed Android NDK" >&2
