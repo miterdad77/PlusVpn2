@@ -71,6 +71,9 @@ jobs:
       - name: Generate localizations
         run: flutter gen-l10n
 
+      - name: Check Persian localization
+        run: dart run tool/check_fa_l10n.dart
+
       - name: Check format
         run: dart format --output=none --set-exit-if-changed lib test tool plugins
 
