@@ -1,0 +1,71 @@
+import 'dart:convert';
+
+import 'package:fl_clash/models/sing_box_import.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
+
+void main() {
+  group('sing-box outbound import', () {
+    test('converts VLESS Reality and WebSocket outbounds', () {
+      final result = convertSingBoxOutbounds(utf8.encode(jsonEncode({
+        'outbounds': [
+          {
+            'type': 'vless',
+            'tag': 'Reality 🇫🇷',
+            'server': 'edge.example',
+            'server_port': 443,
+            'uuid': '11111111-2222-3333-4444-555555555555',
+            'flow': 'xtls-rprx-vision',
+            'tls': {
+              'enabled': true,
+              'server_name': 'www.example.org',
+              'reality': {
+                'enabled': true,
+                'public_key': 'public',
+                'short_id': 'a1b2',
+              },
+            },
+          },
+          {
+            'type': 'vmess',
+            'tag': 'WS node',
+            'server': 'ws.example',
+            'server_port': 80,
+            'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+            'transport': {
+              'type': 'ws',
+              'path': '/connect',
+              'headers': {'Host': 'cdn.example'},
+            },
+          },
+        ],
+      })));
+
+      final yaml = loadYaml(utf8.decode(result)) as Map;
+      final proxies = yaml['proxies'] as List;
+      expect(proxies, hasLength(2));
+      expect(proxies.first['type'], 'vless');
+      expect(proxies.first['flow'], 'xtls-rprx-vision');
+      expect(proxies.first['reality-opts']['public-key'], 'public');
+      expect(proxies.first['servername'], 'www.example.org');
+      expect(proxies.last['type'], 'vmess');
+      expect(proxies.last['ws-opts']['path'], '/connect');
+    });
+
+    test('preserves non sing-box configs for existing import flow', () {
+      final original = utf8.encode('proxies:\n  - name: Node\n    type: ss\n');
+      expect(convertSingBoxOutbounds(original), original);
+    });
+
+    test('rejects unsupported outbound rather than silently dropping it', () {
+      expect(
+        () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+          'outbounds': [
+            {'type': 'shadowtls', 'tag': 'node', 'server': 'x', 'server_port': 443},
+          ],
+        }))),
+        throwsFormatException,
+      );
+    });
+  });
+}
