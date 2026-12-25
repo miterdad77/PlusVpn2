@@ -63,7 +63,8 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
       case 'hysteria2':
         node.addAll({
           'type': 'hysteria2',
-          'password': item['password'] ?? item['obfs']?['password'],
+          'password': item['password'],
+          if (item['obfs'] is Map) 'obfs': item['obfs'],
           if (item['up_mbps'] != null) 'up': '${item['up_mbps']} Mbps',
           if (item['down_mbps'] != null) 'down': '${item['down_mbps']} Mbps',
         });
