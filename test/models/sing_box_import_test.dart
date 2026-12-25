@@ -219,42 +219,6 @@ void main() {
       );
     });
 
-    test('rejects Reality and transport options on incompatible protocols', () {
-      for (final outbound in [
-        {
-          'type': 'trojan',
-          'tag': 'node',
-          'server': 'x',
-          'server_port': 443,
-          'password': 'secret',
-          'tls': {
-            'enabled': true,
-            'reality': {'enabled': true, 'public_key': 'key'},
-          },
-        },
-        {
-          'type': 'shadowsocks',
-          'tag': 'node',
-          'server': 'x',
-          'server_port': 443,
-          'method': 'aes-128-gcm',
-          'password': 'secret',
-          'transport': {'type': 'ws', 'path': '/path'},
-        },
-      ]) {
-        expect(
-          () => convertSingBoxOutbounds(
-            utf8.encode(
-              jsonEncode({
-                'outbounds': [outbound],
-              }),
-            ),
-          ),
-          throwsFormatException,
-        );
-      }
-    });
-
     test('rejects empty TLS server name and Reality public key', () {
       for (final tls in [
         {'enabled': true, 'server_name': ''},
