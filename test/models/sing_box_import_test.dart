@@ -179,6 +179,41 @@ void main() {
       );
     });
 
+    test('rejects Reality enabled without TLS or public key', () {
+      for (final tls in [
+        {'enabled': false, 'reality': {'enabled': true, 'public_key': 'key'}},
+        {'enabled': true, 'reality': {'enabled': true}},
+      ]) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [
+              {'type': 'vless', 'tag': 'node', 'server': 'x', 'server_port': 443,
+               'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'tls': tls},
+            ],
+          }))),
+          throwsFormatException,
+        );
+      }
+    });
+
+    test('rejects non-string WebSocket header values and HTTP hosts', () {
+      for (final transport in [
+        {'type': 'ws', 'headers': {'Host': 123}},
+        {'type': 'http', 'host': ['valid.example', 42]},
+      ]) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [
+              {'type': 'vmess', 'tag': 'node', 'server': 'x', 'server_port': 443,
+               'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+               'transport': transport},
+            ],
+          }))),
+          throwsFormatException,
+        );
+      }
+    });
+
     test('rejects malformed outbound entries', () {
       expect(
         () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
