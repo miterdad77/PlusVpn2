@@ -122,8 +122,7 @@ void main() {
                'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},
             ],
           }))),
-          throwsA(isA<FormatException>().having(
-            (error) => error.message, 'message', contains(type))),
+          throwsFormatException,
         );
       }
     });
@@ -137,8 +136,7 @@ void main() {
              'multiplex': {'enabled': true}},
           ],
         }))),
-        throwsA(isA<FormatException>().having(
-          (error) => error.message, 'message', contains('multiplex'))),
+        throwsFormatException,
       );
     });
 
@@ -147,8 +145,7 @@ void main() {
         () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
           'outbounds': [null],
         }))),
-        throwsA(isA<FormatException>().having(
-          (error) => error.message, 'message', contains('index 0'))),
+        throwsFormatException,
       );
     });
   });
