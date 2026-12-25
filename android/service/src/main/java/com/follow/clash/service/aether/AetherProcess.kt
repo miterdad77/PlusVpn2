@@ -33,6 +33,7 @@ class AetherProcess(
         arguments: List<String>,
         environment: Map<String, String> = emptyMap(),
     ): Process = synchronized(lock) {
+        reapExitedProcess()
         check(process?.isAlive != true) { "Aether process is already running" }
         require(executable.isFile) { "Aether executable is missing" }
         require(workingDirectory.isDirectory || workingDirectory.mkdirs()) {
@@ -62,6 +63,21 @@ class AetherProcess(
             start()
         }
         child
+    }
+
+    /**
+     * Releases bookkeeping for a child that exited without an explicit stop request.
+     *
+     * Aether can fail during initialization (for example, due to a bad config). In that case the
+     * next start must not inherit the previous process/output-reader references.
+     */
+    private fun reapExitedProcess() {
+        val child = process ?: return
+        if (child.isAlive) return
+
+        process = null
+        outputThread?.join(500)
+        outputThread = null
     }
 
     /** Stops the child gracefully first, then forcefully if it ignores the shutdown signal. */
