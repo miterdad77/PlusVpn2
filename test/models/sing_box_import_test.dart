@@ -136,7 +136,8 @@ void main() {
           () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
             'outbounds': [
               {'type': 'hysteria2', 'tag': 'hy2', 'server': 'h.example',
-               'server_port': 443, 'password': 'auth-secret', 'obfs': obfs},
+               'server_port': 443, 'password': 'auth-secret',
+               'tls': {'enabled': true}, 'obfs': obfs},
             ],
           }))),
           throwsFormatException,
@@ -345,6 +346,87 @@ void main() {
         }))),
         throwsFormatException,
       );
+    });
+
+    test('converts Shadowsocks, Trojan, and TUIC outbounds', () {
+      final result = convertSingBoxOutbounds(utf8.encode(jsonEncode({
+        'outbounds': [
+          {
+            'type': 'shadowsocks',
+            'tag': 'ss',
+            'server': 'ss.example',
+            'server_port': 8388,
+            'method': '2022-blake3-aes-128-gcm',
+            'password': 'ss-secret',
+          },
+          {
+            'type': 'trojan',
+            'tag': 'trojan',
+            'server': 'trojan.example',
+            'server_port': 443,
+            'password': 'trojan-secret',
+            'tls': {'enabled': true, 'server_name': 'trojan.example'},
+          },
+          {
+            'type': 'tuic',
+            'tag': 'tuic',
+            'server': 'tuic.example',
+            'server_port': 443,
+            'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+            'password': 'tuic-secret',
+            'tls': {'enabled': true},
+            'congestion_control': 'bbr',
+          },
+        ],
+      })));
+
+      final proxies = (loadYaml(utf8.decode(result)) as Map)['proxies'] as List;
+      expect(proxies, hasLength(3));
+      expect(proxies[0]['type'], 'ss');
+      expect(proxies[0]['cipher'], '2022-blake3-aes-128-gcm');
+      expect(proxies[0]['password'], 'ss-secret');
+      expect(proxies[1]['type'], 'trojan');
+      expect(proxies[1]['password'], 'trojan-secret');
+      expect(proxies[1]['tls'], isTrue);
+      expect(proxies[1]['servername'], 'trojan.example');
+      expect(proxies[2]['type'], 'tuic');
+      expect(proxies[2]['uuid'], 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+      expect(proxies[2]['congestion-control'], 'bbr');
+      expect(proxies[2]['tls'], isTrue);
+    });
+
+    test('maps gRPC and HTTP transports without dropping supported fields', () {
+      final result = convertSingBoxOutbounds(utf8.encode(jsonEncode({
+        'outbounds': [
+          {
+            'type': 'vless',
+            'tag': 'grpc',
+            'server': 'grpc.example',
+            'server_port': 443,
+            'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+            'transport': {'type': 'grpc', 'service_name': 'edge'},
+          },
+          {
+            'type': 'vmess',
+            'tag': 'http',
+            'server': 'http.example',
+            'server_port': 443,
+            'uuid': 'bbbbbbbb-cccc-dddd-eeee-ffffffffffff',
+            'transport': {
+              'type': 'http',
+              'path': '/tunnel',
+              'host': ['cdn.example', 'backup.example'],
+            },
+          },
+        ],
+      })));
+
+      final proxies = (loadYaml(utf8.decode(result)) as Map)['proxies'] as List;
+      expect(proxies[0]['network'], 'grpc');
+      expect(proxies[0]['grpc-opts']['grpc-service-name'], 'edge');
+      expect(proxies[1]['network'], 'h2');
+      expect(proxies[1]['h2-opts']['path'], ['/tunnel']);
+      expect(proxies[1]['h2-opts']['host'], ['cdn.example', 'backup.example']);
     });
 
     test('rejects malformed outbound entries', () {
