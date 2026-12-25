@@ -93,7 +93,6 @@ void main() {
       },
     );
 
-
     test('rejects fields that belong to a different outbound protocol', () {
       for (final outbound in [
         {
@@ -162,7 +161,6 @@ void main() {
       }
     });
 
-
     test('rejects Reality and transport options on incompatible protocols', () {
       for (final outbound in [
         {
@@ -198,7 +196,6 @@ void main() {
         );
       }
     });
-
 
   });
 }
