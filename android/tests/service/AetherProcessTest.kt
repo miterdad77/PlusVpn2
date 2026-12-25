@@ -88,6 +88,24 @@ class AetherProcessTest {
         }
     }
 
+
+    @Test
+    fun listenerReadinessTimesOutWhenNoSocketIsListening() {
+        runner = AetherProcess()
+        val workDir = Files.createTempDirectory("aether-process-test").toFile()
+        val unusedPort = ServerSocket(0).use { it.localPort }
+        runner!!.start(
+            executable = File("/bin/sh"),
+            workingDirectory = workDir,
+            arguments = listOf("-c", "sleep 5"),
+        )
+        assertFalse(
+            "readiness must time out when no listener appears",
+            runner!!.awaitListenerReady(port = unusedPort, timeoutMillis = 100),
+        )
+        workDir.deleteRecursively()
+    }
+
     @Test
     fun listenerReadinessFailsWhenTheChildExitsBeforeBinding() {
         runner = AetherProcess()
