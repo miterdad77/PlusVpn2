@@ -68,6 +68,19 @@ void main() {
       );
     });
 
+    test('rejects ignored settings on direct, block, and dns outbounds', () {
+      for (final type in ['direct', 'block', 'dns']) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [
+              {'type': type, 'tag': type, 'tls': {'enabled': true}},
+            ],
+          }))),
+          throwsFormatException,
+        );
+      }
+    });
+
     test('rejects full sing-box configs instead of dropping route and DNS', () {
       expect(
         () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
