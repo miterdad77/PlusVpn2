@@ -3,6 +3,7 @@ import 'dart:io';
 
 /// Checks that the Persian ARB catalog is complete and doesn't silently fall
 /// back to English text. Run with: dart run tool/check_fa_l10n.dart
+/// This check is also part of the repository's Dart CI job.
 void main() {
   final templateFile = File('arb/intl_en.arb');
   final persianFile = File('arb/intl_fa.arb');
