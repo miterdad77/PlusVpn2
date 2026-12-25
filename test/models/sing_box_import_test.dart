@@ -305,6 +305,47 @@ void main() {
       }
     });
 
+    test('rejects fields that belong to a different outbound protocol', () {
+      for (final outbound in [
+        {'type': 'shadowsocks', 'tag': 'ss', 'server': 'x', 'server_port': 443,
+         'method': 'aes-128-gcm', 'password': 'secret', 'uuid': 'not-used'},
+        {'type': 'vmess', 'tag': 'vmess', 'server': 'x', 'server_port': 443,
+         'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'flow': 'not-used'},
+        {'type': 'vless', 'tag': 'vless', 'server': 'x', 'server_port': 443,
+         'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'alter_id': 0},
+        {'type': 'trojan', 'tag': 'trojan', 'server': 'x', 'server_port': 443,
+         'password': 'secret', 'security': 'auto'},
+        {'type': 'hysteria2', 'tag': 'hy2', 'server': 'x', 'server_port': 443,
+         'password': 'secret', 'congestion_control': 'bbr',
+         'tls': {'enabled': true}},
+        {'type': 'tuic', 'tag': 'tuic', 'server': 'x', 'server_port': 443,
+         'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'password': 'secret',
+         'obfs': {'type': 'salamander', 'password': 'secret'},
+         'tls': {'enabled': true}},
+      ]) {
+        expect(
+          () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+            'outbounds': [outbound],
+          }))),
+          throwsFormatException,
+        );
+      }
+    });
+
+    test('rejects generated proxy names colliding with explicit tags', () {
+      expect(
+        () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
+          'outbounds': [
+            {'type': 'vless', 'server': 'x', 'server_port': 443,
+             'uuid': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},
+            {'type': 'trojan', 'tag': 'trojan_2', 'server': 'y',
+             'server_port': 443, 'password': 'secret'},
+          ],
+        }))),
+        throwsFormatException,
+      );
+    });
+
     test('rejects malformed outbound entries', () {
       expect(
         () => convertSingBoxOutbounds(utf8.encode(jsonEncode({
