@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:yaml/yaml.dart' as yaml;
-
 /// Converts common sing-box outbound-only JSON files into a Clash-compatible
 /// proxy list. Unsupported outbounds are rejected instead of silently dropped.
 Uint8List convertSingBoxOutbounds(Uint8List bytes) {
@@ -224,5 +222,5 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     proxies.add(node);
   }
   if (proxies.isEmpty) throw const FormatException('No supported sing-box outbounds found');
-  return Uint8List.fromList(utf8.encode(yaml.encode({'proxies': proxies})));
+  return Uint8List.fromList(utf8.encode(jsonEncode({'proxies': proxies})));
 }
