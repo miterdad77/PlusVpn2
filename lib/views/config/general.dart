@@ -266,6 +266,20 @@ class GeneralView extends ConsumerWidget {
 
   List<Widget> _startupItems(AppLocalizations appLocalizations) {
     return [
+      ConfigOptionsItem<String?>(
+        title: (l) => l.language,
+        options: const <String?>[null, 'en', 'fa'],
+        textBuilder: (value) => switch (value) {
+          null => 'System default',
+          'en' => 'English',
+          'fa' => 'فارسی',
+          _ => value,
+        },
+        selector: appSettingProvider.select((state) => state.locale),
+        onChanged: (ref, value) => ref
+            .read(appSettingProvider.notifier)
+            .update((state) => state.copyWith(locale: value)),
+      ),
       if (system.isDesktop || system.isAndroid)
         _appSettingToggle(
           title: (l) => l.autoLaunch,
