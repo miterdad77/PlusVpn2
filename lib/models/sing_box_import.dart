@@ -27,6 +27,24 @@ Map<String, Object?> _convertHysteria2Obfs(Map obfs) {
 }
 
 void _validateSingBoxOutboundKeys(Map item, String type) {
+    const supportedOutboundKeys = {
+      'type',
+      'tag',
+      'server',
+      'server_port',
+      'method',
+      'password',
+      'uuid',
+      'alter_id',
+      'security',
+      'flow',
+      'tls',
+      'transport',
+      'obfs',
+      'up_mbps',
+      'down_mbps',
+      'congestion_control',
+    };
     final unsupportedOutboundKeys = item.keys
         .where((key) => !supportedOutboundKeys.contains(key))
         .map((key) => key.toString())
