@@ -114,6 +114,7 @@ void main() {
         'outbounds': [
           {'type': 'hysteria2', 'tag': 'hy2', 'server': 'h.example',
            'server_port': 443, 'password': 'auth-secret',
+           'tls': {'enabled': true},
            'obfs': {'type': 'salamander', 'password': 'obfs-secret'}},
         ],
       })));
