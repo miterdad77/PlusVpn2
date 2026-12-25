@@ -1,6 +1,5 @@
 part of '../action.dart';
 
-import '../../models/sing_box_import.dart';
 
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
