@@ -381,32 +381,13 @@ void _applySingBoxTransport(Map item, String type, Map<String, Object?> node) {
   }
 }
 
-/// Converts common sing-box outbound-only JSON files into a Clash-compatible
-/// proxy list. Unsupported outbounds are rejected instead of silently dropped.
-Uint8List convertSingBoxOutbounds(Uint8List bytes) {
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(utf8.decode(bytes));
-  } on FormatException {
-    return bytes;
-  }
-  if (decoded is! Map || decoded['outbounds'] is! List) return bytes;
-  // This converter only maps proxy outbounds. Reject full sing-box configs so
-  // routes, DNS, inbounds and experimental settings are never lost silently.
-  final unsupportedRootKeys = decoded.keys
-      .where((key) => key != 'outbounds')
-      .map((key) => key.toString())
-      .toList();
-  if (unsupportedRootKeys.isNotEmpty) {
-    throw FormatException(
-      'Full sing-box config is not supported yet; omitted settings: '
-      '${unsupportedRootKeys.join(', ')}',
-    );
-  }
-  final outbounds = decoded['outbounds'] as List;
-  final proxies = <Map<String, Object?>>[];
-  final tags = <String>{};
-  for (final (index, item) in outbounds.indexed) {
+
+void _convertSingBoxOutboundItem(
+  Object? item,
+  int index,
+  List<Map<String, Object?>> proxies,
+  Set<String> tags,
+) {
     if (item is! Map || item['type'] is! String) {
       throw FormatException('Invalid sing-box outbound at index $index');
     }
@@ -455,7 +436,7 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
           '${extraKeys.join(', ')}',
         );
       }
-      continue;
+      return;
     }
     _validateSingBoxOutboundFields(item, type);
     final proxyName =
@@ -516,6 +497,35 @@ Uint8List convertSingBoxOutbounds(Uint8List bytes) {
     _applySingBoxTls(item, type, node);
     _applySingBoxTransport(item, type, node);
     proxies.add(node);
+}
+
+/// Converts common sing-box outbound-only JSON files into a Clash-compatible
+/// proxy list. Unsupported outbounds are rejected instead of silently dropped.
+Uint8List convertSingBoxOutbounds(Uint8List bytes) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(utf8.decode(bytes));
+  } on FormatException {
+    return bytes;
+  }
+  if (decoded is! Map || decoded['outbounds'] is! List) return bytes;
+  // This converter only maps proxy outbounds. Reject full sing-box configs so
+  // routes, DNS, inbounds and experimental settings are never lost silently.
+  final unsupportedRootKeys = decoded.keys
+      .where((key) => key != 'outbounds')
+      .map((key) => key.toString())
+      .toList();
+  if (unsupportedRootKeys.isNotEmpty) {
+    throw FormatException(
+      'Full sing-box config is not supported yet; omitted settings: '
+      '${unsupportedRootKeys.join(', ')}',
+    );
+  }
+  final outbounds = decoded['outbounds'] as List;
+  final proxies = <Map<String, Object?>>[];
+  final tags = <String>{};
+  for (final (index, item) in outbounds.indexed) {
+    _convertSingBoxOutboundItem(item, index, proxies, tags);
   }
   if (proxies.isEmpty) {
     throw const FormatException('No supported sing-box outbounds found');
