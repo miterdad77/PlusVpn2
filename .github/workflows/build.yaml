@@ -82,10 +82,6 @@ jobs:
       - name: Check Persian localization
         run: dart run tool/check_fa_l10n.dart
 
-      - name: Show exact formatter diff for sing-box import
-        run: |
-          dart format --output=show lib/models/sing_box_import.dart > /tmp/sing_box_import.formatted.dart
-          diff -u lib/models/sing_box_import.dart /tmp/sing_box_import.formatted.dart || true
 
       - name: Check format
         run: dart format --output=none --set-exit-if-changed lib test tool plugins
