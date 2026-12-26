@@ -171,8 +171,7 @@ void _validateSingBoxOutboundFields(Map item, String type) {
       throw const FormatException('Invalid sing-box VMess alter_id');
     }
     if (item['security'] != null &&
-        (item['security'] is! String ||
-            (item['security'] as String).isEmpty)) {
+        (item['security'] is! String || (item['security'] as String).isEmpty)) {
       throw const FormatException('Invalid sing-box VMess security');
     }
   }
@@ -261,9 +260,7 @@ void _applySingBoxTls(Map item, String type, Map<String, Object?> node) {
         );
       }
       if (reality['public_key'] != null && reality['public_key'] is! String) {
-        throw FormatException(
-          'Invalid sing-box Reality public_key for $type',
-        );
+        throw FormatException('Invalid sing-box Reality public_key for $type');
       }
       if (reality['short_id'] != null && reality['short_id'] is! String) {
         throw FormatException('Invalid sing-box Reality short_id for $type');
