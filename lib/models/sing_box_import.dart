@@ -381,7 +381,6 @@ void _applySingBoxTransport(Map item, String type, Map<String, Object?> node) {
   }
 }
 
-
 void _convertSingBoxOutboundItem(
   Object? item,
   int index,
@@ -496,7 +495,7 @@ void _convertSingBoxOutboundItem(
   }
   _applySingBoxTls(item, type, node);
   _applySingBoxTransport(item, type, node);
-    proxies.add(node);
+  proxies.add(node);
 }
 
 /// Converts common sing-box outbound-only JSON files into a Clash-compatible
