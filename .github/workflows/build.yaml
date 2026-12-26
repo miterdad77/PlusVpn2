@@ -83,6 +83,9 @@ jobs:
         run: dart run tool/check_fa_l10n.dart
 
 
+      - name: Diagnose formatter output
+        run: dart format --output=show lib/models/sing_box_import.dart
+
       - name: Check format
         run: dart format --output=none --set-exit-if-changed lib test tool plugins
 
