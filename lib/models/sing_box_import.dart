@@ -276,7 +276,8 @@ void _applySingBoxTls(Map item, String type, Map<String, Object?> node) {
           .toList();
       if (unsupportedRealityKeys.isNotEmpty) {
         throw FormatException(
-          'Unsupported sing-box Reality settings: ${unsupportedRealityKeys.join(', ')}',
+          'Unsupported sing-box Reality settings: '
+          '${unsupportedRealityKeys.join(', ')}',
         );
       }
     }
@@ -352,7 +353,8 @@ void _applySingBoxTransport(Map item, String type, Map<String, Object?> node) {
         .toList();
     if (unsupportedTransportKeys.isNotEmpty) {
       throw FormatException(
-        'Unsupported sing-box transport settings: ${unsupportedTransportKeys.join(', ')}',
+        'Unsupported sing-box transport settings: '
+        '${unsupportedTransportKeys.join(', ')}',
       );
     }
     switch (transport['type']) {
