@@ -82,6 +82,12 @@ jobs:
       - name: Check Persian localization
         run: dart run tool/check_fa_l10n.dart
 
+      - name: Debug formatter diff for sing-box import
+        run: |
+          dart format lib/models/sing_box_import.dart
+          git diff -- lib/models/sing_box_import.dart
+          git checkout -- lib/models/sing_box_import.dart
+
       - name: Check format
         run: dart format --output=none --set-exit-if-changed lib test tool plugins
 
