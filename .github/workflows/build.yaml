@@ -149,7 +149,8 @@ jobs:
             os: windows-2022
             flutter-channel: master
           - platform: macos
-            os: macos-latest
+            # Use Intel pool for debug CI while macOS arm64 hosted runners are capacity-constrained.
+            os: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
